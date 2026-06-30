@@ -1,0 +1,3358 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>English Challenge Tracker</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.0/chart.umd.min.js"></script>
+<style>
+:root{
+  --ink:#1f2a24;
+  --paper:#f6f3ec;
+  --card:#ffffff;
+  --line:#e1dccd;
+  --moss:#3c6e52;
+  --moss-dark:#274935;
+  --clay:#bb5b3d;
+  --gold:#c79a3e;
+  --muted:#7a7567;
+  --gym:#bb5b3d;
+  --home:#3c6e52;
+  --shadow: 0 1px 2px rgba(31,42,36,.06), 0 4px 14px rgba(31,42,36,.05);
+  --radius:14px;
+}
+*{box-sizing:border-box;}
+html,body{margin:0;padding:0;}
+body{
+  font-family: "Iowan Old Style","Palatino Linotype",Georgia,serif;
+  background:var(--paper);
+  color:var(--ink);
+  -webkit-font-smoothing:antialiased;
+  overflow-anchor:none;
+}
+.utility{font-family:"Helvetica Neue",Arial,sans-serif;}
+header.top{
+  position:sticky;top:0;z-index:50;
+  background:var(--paper);
+  border-bottom:1px solid var(--line);
+  padding:14px 20px 0 20px;
+}
+.brand{display:flex;align-items:baseline;justify-content:space-between;flex-wrap:wrap;gap:8px;}
+.brand h1{font-size:1.4rem;margin:0;font-weight:600;letter-spacing:.2px;}
+.brand .save-state{font-family:"Helvetica Neue",Arial,sans-serif;font-size:.72rem;color:var(--muted);letter-spacing:.4px;text-transform:uppercase;}
+.brand .save-state.saved::before{content:"●";color:var(--moss);margin-right:5px;}
+.brand .save-state.saving::before{content:"●";color:var(--gold);margin-right:5px;}
+.undo-controls{display:flex;gap:6px;}
+.undo-controls .iconbtn{width:28px;height:28px;font-size:.95rem;}
+.undo-controls .iconbtn:disabled{opacity:.35;cursor:default;color:var(--muted);border-color:var(--line);}
+.undo-controls .iconbtn:disabled:hover{color:var(--muted);border-color:var(--line);}
+nav.tabs{display:flex;gap:2px;margin-top:14px;overflow-x:auto;}
+nav.tabs button{
+  font-family:"Helvetica Neue",Arial,sans-serif;
+  background:none;border:none;padding:10px 16px;cursor:pointer;
+  font-size:.85rem;letter-spacing:.3px;color:var(--muted);
+  border-bottom:2px solid transparent;white-space:nowrap;
+}
+nav.tabs button.active{color:var(--moss-dark);border-bottom:2px solid var(--moss);font-weight:600;}
+main{max-width:980px;margin:0 auto;padding:20px 20px 80px;}
+.tabpanel{display:none;}
+.tabpanel.active{display:block;}
+
+.card{
+  background:var(--card);
+  border:1px solid var(--line);
+  border-radius:var(--radius);
+  padding:18px 20px;
+  margin-bottom:18px;
+  box-shadow:var(--shadow);
+}
+.card h2{font-size:1rem;margin:0 0 12px;letter-spacing:.2px;color:var(--moss-dark);}
+.card h3{font-size:.92rem;margin:0 0 8px;color:var(--ink);}
+
+.day-strip{display:flex;flex-wrap:wrap;gap:6px;}
+.day-pill{
+  font-family:"Helvetica Neue",Arial,sans-serif;
+  font-size:.72rem;border-radius:9px;padding:7px 4px;width:48px;text-align:center;
+  cursor:pointer;border:1px solid var(--line);background:#fbfaf6;position:relative;
+  border-left:4px solid var(--home);
+}
+.day-pill.gym{border-left:4px solid var(--gym);}
+.day-pill.review{border-left:4px solid #7c5ba6;}
+.day-pill .num{display:block;font-weight:700;font-size:.85rem;}
+.day-pill.active{outline:2px solid var(--moss-dark);background:#eef3ee;}
+.day-pill .dot{position:absolute;top:3px;right:5px;width:5px;height:5px;border-radius:50%;background:var(--gold);display:none;}
+.day-pill.hasdata .dot{display:block;}
+
+.today-head{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:4px;}
+.tag{font-family:"Helvetica Neue",Arial,sans-serif;font-size:.7rem;text-transform:uppercase;letter-spacing:.5px;padding:3px 9px;border-radius:20px;color:#fff;}
+.tag.gym{background:var(--gym);}
+.tag.home{background:var(--home);}
+
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:14px;}
+.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;}
+.grid3.sleepGrid{gap:32px;}
+@media(max-width:640px){.grid2,.grid3{grid-template-columns:1fr;} .grid3.sleepGrid{gap:10px;}}
+
+label.f{display:block;font-family:"Helvetica Neue",Arial,sans-serif;font-size:.72rem;color:var(--muted);margin-bottom:4px;text-transform:uppercase;letter-spacing:.3px;}
+input[type=time],input[type=number],input[type=text],input[type=date]{
+  width:100%;padding:7px 9px;border:1px solid var(--line);border-radius:8px;
+  font-family:"Helvetica Neue",Arial,sans-serif;font-size:.9rem;background:#fdfcf9;color:var(--ink);
+}
+input:focus{outline:2px solid var(--moss);outline-offset:1px;}
+textarea{
+  width:100%;padding:9px 10px;border:1px solid var(--line);border-radius:8px;
+  font-family:"Helvetica Neue",Arial,sans-serif;font-size:.9rem;background:#fdfcf9;color:var(--ink);
+  resize:vertical;line-height:1.4;
+}
+textarea:focus{outline:2px solid var(--moss);outline-offset:1px;}
+.hm{display:flex;gap:6px;align-items:center;}
+.hm input{width:54px;text-align:center;}
+.hm span{font-size:.75rem;color:var(--muted);font-family:"Helvetica Neue",Arial,sans-serif;}
+
+.time-chip{
+  font-family:"Helvetica Neue",Arial,sans-serif;font-size:.82rem;
+  padding:7px 13px;border:1px solid var(--line);border-radius:20px;
+  background:#fdfcf9;color:var(--ink);cursor:pointer;white-space:nowrap;
+}
+.time-chip:hover{border-color:var(--moss);color:var(--moss-dark);}
+.time-chip:active{background:#eef3ea;}
+
+.time-picker-overlay{
+  position:fixed;inset:0;background:rgba(31,42,36,.45);
+  display:none;z-index:200;
+}
+.time-picker-overlay.show{display:block;}
+.time-picker-sheet{
+  position:absolute;
+  background:var(--paper);width:90%;max-width:380px;border-radius:18px;
+  padding:14px 18px 22px;box-shadow:0 6px 28px rgba(0,0,0,.22);
+  border:1px solid var(--line);
+}
+.time-picker-sheet::before{
+  content:"";position:absolute;width:14px;height:14px;background:var(--paper);
+  border-left:1px solid var(--line);border-top:1px solid var(--line);
+  transform:rotate(45deg);display:none;
+}
+.time-picker-sheet.arrow-up::before{display:block;top:-8px;left:var(--arrow-x,24px);}
+.time-picker-sheet.arrow-down::before{display:block;bottom:-8px;left:var(--arrow-x,24px);transform:rotate(225deg);}
+.time-picker-header{
+  display:flex;justify-content:space-between;align-items:center;
+  font-family:"Helvetica Neue",Arial,sans-serif;margin-bottom:4px;
+}
+.time-picker-header strong{font-size:.9rem;color:var(--moss-dark);}
+.time-picker-wheels{position:relative;display:flex;justify-content:center;gap:30px;padding:8px 0 2px;}
+.time-picker-wheels::before{
+  content:"";position:absolute;top:50%;left:6%;right:6%;height:40px;transform:translateY(-50%);
+  border-top:1.5px solid var(--moss);border-bottom:1.5px solid var(--moss);
+  background:rgba(60,110,82,.07);pointer-events:none;border-radius:8px;
+}
+.wheel-col{display:flex;flex-direction:column;align-items:center;}
+.wheel-col .wheel-label{font-family:"Helvetica Neue",Arial,sans-serif;font-size:.68rem;color:var(--muted);text-transform:uppercase;letter-spacing:.4px;margin-top:6px;}
+.wheel{
+  height:160px;width:64px;overflow-y:scroll;scroll-snap-type:y mandatory;
+  -webkit-overflow-scrolling:touch;-ms-overflow-style:none;scrollbar-width:none;
+}
+.wheel::-webkit-scrollbar{display:none;}
+.wheel-item{
+  height:40px;display:flex;align-items:center;justify-content:center;
+  scroll-snap-align:center;font-size:1.3rem;font-family:Georgia,serif;color:var(--muted);
+}
+.wheel-item.pad{visibility:hidden;}
+
+.sched-list{list-style:none;margin:0;padding:0;}
+.sched-list li{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--line);}
+.sched-list li:last-child{border-bottom:none;}
+.sched-list li.done .sched-text{text-decoration:line-through;color:var(--muted);}
+.sched-time{font-family:"Helvetica Neue",Arial,sans-serif;font-size:.78rem;color:var(--moss-dark);font-weight:600;width:78px;flex-shrink:0;}
+.sched-text{flex:1;font-size:.92rem;}
+.editrow input{flex:1;}
+.dragHandle{cursor:grab;color:var(--muted);font-size:1rem;padding:0 2px;touch-action:none;user-select:none;flex-shrink:0;}
+.dragHandle:active{cursor:grabbing;}
+li.dragging{opacity:.45;background:#f3f0e6;}
+
+.shop-item{display:flex;align-items:center;gap:8px;padding:9px 0;border-bottom:1px solid var(--line);flex-wrap:wrap;}
+.shop-item:last-child{border-bottom:none;}
+.shop-item.purchased .shop-name{text-decoration:line-through;color:var(--muted);}
+.shop-item .shop-name{flex:1;min-width:110px;font-size:.92rem;border:none;background:none;font-family:inherit;}
+.shop-item .shop-price{width:90px;}
+.shop-item select.shop-priority{font-family:"Helvetica Neue",Arial,sans-serif;font-size:.78rem;padding:5px 6px;border:1px solid var(--line);border-radius:6px;background:#fdfcf9;}
+.pri-low{color:var(--moss-dark);}
+.pri-medium{color:var(--gold);}
+.pri-high{color:var(--clay);}
+
+.goal-card{border:1px solid var(--line);border-radius:10px;padding:12px 14px;margin-bottom:12px;background:#fbfaf6;}
+.goal-card .goal-title-row{display:flex;align-items:center;gap:8px;margin-bottom:8px;}
+.goal-card .goal-title-row input.goalTitleIn{flex:1;font-weight:600;font-size:.95rem;border:none;background:none;font-family:inherit;}
+.goalColorIn{width:28px;height:28px;padding:0;border:1px solid var(--line);border-radius:6px;background:none;cursor:pointer;flex-shrink:0;}
+.goal-bar-track{background:#f0ede2;border-radius:8px;height:10px;overflow:hidden;margin:6px 0;}
+.goal-bar-fill{background:var(--moss);height:100%;transition:width .2s,background .2s;}
+.goal-meta-row{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:8px;}
+.goal-meta-row > div{flex:1;min-width:140px;}
+.mode-toggle{display:flex;gap:8px;margin-bottom:8px;font-family:"Helvetica Neue",Arial,sans-serif;font-size:.78rem;}
+.mode-toggle label{display:flex;align-items:center;gap:4px;cursor:pointer;}
+.sched-list li.goalStepLi{display:block;padding:10px 0;}
+.stepHeaderRow{display:flex;align-items:center;gap:8px;}
+.stepHeaderRow input.subNameIn{padding:6px 8px;font-size:.9rem;}
+.stepDetailRow{margin:8px 0 0 24px;padding-left:10px;border-left:2px solid var(--line);}
+.stepDetailRow .stepPrizeIn{font-size:.82rem;}
+.stepDetailRow .stepSubstepList{margin-top:8px;}
+.stepDetailRow .stepSubstepList li{padding:6px 0;}
+.goalPicker{border:1px solid var(--line);border-radius:10px;padding:12px;background:#fbfaf6;}
+.goalPicker .chips{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px;}
+.goalChip{font-family:"Helvetica Neue",Arial,sans-serif;font-size:.82rem;padding:7px 12px;border:1px solid var(--line);border-radius:20px;background:var(--card);cursor:pointer;}
+.goalChip:hover{border-color:var(--moss);color:var(--moss-dark);}
+.goalPicker .customRow{display:flex;gap:8px;}
+.goalPicker .customRow input{flex:1;}
+
+.brush-options{display:flex;gap:10px;}
+.brush-options-row2{justify-content:center;margin-top:10px;}
+.brush-options-row2 .brush-opt{flex:0 0 auto;width:calc(50% - 5px);}
+.brush-opt{
+  flex:1;display:flex;align-items:center;justify-content:center;gap:8px;
+  padding:12px;border:1.5px solid var(--line);border-radius:10px;cursor:pointer;
+  font-size:.92rem;background:#fdfcf9;transition:border-color .15s,background .15s;
+}
+.brush-opt input{accent-color:var(--moss);width:16px;height:16px;}
+.brush-opt:has(input:checked){border-color:var(--moss);background:#eef3ea;font-weight:600;}
+
+.star-row{display:flex;gap:6px;font-size:2rem;line-height:1;user-select:none;}
+.star{cursor:pointer;color:var(--line);transition:color .1s,transform .1s;}
+.star:hover{transform:scale(1.12);}
+.star.filled{color:var(--gold);}
+.iconbtn{
+  background:none;border:1px solid var(--line);border-radius:6px;width:26px;height:26px;
+  cursor:pointer;color:var(--muted);font-size:.8rem;display:inline-flex;align-items:center;justify-content:center;
+}
+.iconbtn:hover{color:var(--clay);border-color:var(--clay);}
+
+.subject-block{border:1px solid var(--line);border-radius:10px;margin-bottom:10px;}
+.subject-header{display:flex;justify-content:space-between;align-items:center;padding:10px 14px;cursor:pointer;background:#fbfaf6;border-radius:10px 10px 0 0;}
+.subject-header h3{margin:0;}
+.subject-header .sub-meta{font-family:"Helvetica Neue",Arial,sans-serif;font-size:.75rem;color:var(--muted);}
+.subject-body{padding:6px 14px 12px;display:none;}
+.subject-block.open .subject-body{display:block;}
+.subtask-row{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--line);flex-wrap:wrap;}
+.subtask-row:last-child{border-bottom:none;}
+.subtask-row .name{flex:1;min-width:120px;font-size:.92rem;}
+.subtask-row.checked .name{color:var(--moss-dark);font-weight:600;}
+.chev{transition:transform .15s;}
+.subject-block.open .chev{transform:rotate(90deg);}
+.adhoc-tag{font-size:.6rem;padding:2px 7px;margin-left:6px;vertical-align:middle;}
+.subject-block.adhoc .subject-header{background:#f7f1e8;}
+
+button.btn{
+  font-family:"Helvetica Neue",Arial,sans-serif;border:none;border-radius:8px;padding:9px 16px;
+  font-size:.85rem;cursor:pointer;letter-spacing:.2px;
+}
+.btn.primary{background:var(--moss-dark);color:#fff;}
+.btn.ghost{background:none;border:1px solid var(--line);color:var(--ink);}
+.btn.danger{background:none;border:1px solid var(--clay);color:var(--clay);}
+.btn.small{padding:5px 10px;font-size:.75rem;}
+.row-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;}
+
+.stat-cards{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:18px;}
+@media(max-width:760px){.stat-cards{grid-template-columns:repeat(2,1fr);}}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;text-align:center;}
+.stat .num{font-size:1.5rem;font-weight:700;color:var(--moss-dark);font-family:Georgia,serif;}
+.stat .lbl{font-family:"Helvetica Neue",Arial,sans-serif;font-size:.7rem;color:var(--muted);text-transform:uppercase;letter-spacing:.4px;}
+
+table.report{width:100%;border-collapse:collapse;font-size:.82rem;font-family:"Helvetica Neue",Arial,sans-serif;}
+table.report th,table.report td{padding:7px 8px;border-bottom:1px solid var(--line);text-align:left;}
+table.report th{color:var(--muted);text-transform:uppercase;font-size:.68rem;letter-spacing:.3px;}
+table.report tr.total td{font-weight:700;background:#f3f0e6;}
+
+.week-nav{display:flex;align-items:center;gap:10px;justify-content:center;margin-bottom:12px;font-family:"Helvetica Neue",Arial,sans-serif;}
+
+.allday-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:10px;}
+.allday-card{border:1px solid var(--line);border-radius:10px;padding:10px;cursor:pointer;background:var(--card);}
+.allday-card .d{font-weight:700;}
+.allday-card .meta{font-family:"Helvetica Neue",Arial,sans-serif;font-size:.7rem;color:var(--muted);}
+
+.empty{color:var(--muted);font-size:.85rem;font-style:italic;}
+canvas{max-width:100%;}
+.note{font-size:.78rem;color:var(--muted);font-family:"Helvetica Neue",Arial,sans-serif;margin-top:6px;}
+hr.div{border:none;border-top:1px solid var(--line);margin:16px 0;}
+
+/* ---------------- 30-DAY PLAN ---------------- */
+.plan-progress-track{background:#f0ede2;border-radius:8px;height:14px;overflow:hidden;margin:8px 0;}
+.plan-progress-fill{background:var(--moss);height:100%;transition:width .2s;}
+.plan-progress-label{font-family:"Helvetica Neue",Arial,sans-serif;font-size:.82rem;color:var(--ink);}
+.plan-finish-date{font-family:Georgia,serif;font-size:1.05rem;color:var(--moss-dark);font-weight:600;margin-top:6px;}
+.plan-badges{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px;}
+.plan-badge{
+  font-family:"Helvetica Neue",Arial,sans-serif;font-size:.78rem;padding:7px 13px;border-radius:20px;
+  border:1px solid var(--line);color:var(--muted);background:#fbfaf6;
+}
+.plan-badge.reached{border-color:var(--gold);color:var(--moss-dark);background:#fbf6e8;font-weight:600;}
+
+.plan-day-card{
+  background:var(--card);border:1px solid var(--line);border-radius:var(--radius);
+  padding:14px 16px;margin-bottom:12px;box-shadow:var(--shadow);
+}
+.plan-day-card.today{border:2px solid var(--gold);}
+.plan-day-card.complete{background:#f1f6f1;}
+.plan-day-card.pushed{background:#fdf3e7;border-color:#e8c98a;}
+.plan-day-card.missed{border-color:var(--clay);}
+.plan-day-card.review{background:#f5f0fa;border-color:#d9c7ec;}
+.plan-day-card.review.complete{background:#ece3f5;}
+.tag.review{background:#7c5ba6;}
+.plan-day-head{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-bottom:8px;}
+.plan-day-head .left{display:flex;align-items:center;gap:10px;flex-wrap:wrap;}
+.plan-day-num{font-family:Georgia,serif;font-weight:700;font-size:1.02rem;color:var(--moss-dark);}
+.plan-day-date{font-family:"Helvetica Neue",Arial,sans-serif;font-size:.78rem;color:var(--muted);}
+.plan-pushed-label{
+  font-family:"Helvetica Neue",Arial,sans-serif;font-size:.68rem;text-transform:uppercase;letter-spacing:.5px;
+  color:#a9742a;font-weight:700;
+}
+.plan-evening{font-family:"Helvetica Neue",Arial,sans-serif;font-size:.72rem;text-transform:uppercase;letter-spacing:.4px;padding:3px 9px;border-radius:20px;border:1px solid var(--line);}
+.plan-evening.bbc{color:var(--clay);border-color:var(--clay);}
+.plan-evening.rev{color:var(--moss);border-color:var(--moss);}
+.plan-row{display:flex;align-items:center;gap:8px;padding:5px 0;font-family:"Helvetica Neue",Arial,sans-serif;font-size:.86rem;}
+.plan-row input[type=checkbox]{width:16px;height:16px;accent-color:var(--moss);flex-shrink:0;}
+.plan-row.disabled{color:var(--muted);opacity:.55;}
+.plan-row .lbl-tag{font-weight:600;color:var(--ink);min-width:34px;display:inline-block;}
+.plan-day-foot{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-top:10px;padding-top:10px;border-top:1px solid var(--line);}
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="brand">
+    <h1>30-Day English Challenge</h1>
+    <div style="display:flex;align-items:center;gap:10px;">
+      <div class="undo-controls utility">
+        <button class="iconbtn" id="undoBtn" title="Undo (Ctrl+Z)" disabled>↶</button>
+        <button class="iconbtn" id="redoBtn" title="Redo (Ctrl+Shift+Z)" disabled>↷</button>
+      </div>
+      <span class="save-state saved utility" id="saveState">Saved</span>
+    </div>
+  </div>
+  <nav class="tabs utility">
+    <button class="tab-btn active" data-tab="today">Today</button>
+    <button class="tab-btn" data-tab="plan">30-Day Plan</button>
+    <button class="tab-btn" data-tab="analytics">Analytics</button>
+    <button class="tab-btn" data-tab="weekly">Weekly Report</button>
+    <button class="tab-btn" data-tab="all">All Days</button>
+    <button class="tab-btn" data-tab="life">Life</button>
+    <button class="tab-btn" data-tab="settings">Edit / Settings</button>
+  </nav>
+</header>
+
+<main>
+
+<!-- TODAY TAB -->
+<section class="tabpanel active" id="tab-today">
+
+  <div class="card">
+    <h2>Choose a day</h2>
+    <div class="day-strip utility" id="dayStrip"></div>
+    <div class="row-actions">
+      <button class="btn ghost small utility" id="addDaysBtn">+ Add 30 more days</button>
+      <button class="btn danger small utility" id="restartBtn">Restart challenge</button>
+    </div>
+    <div id="restartPanel" style="display:none;margin-top:12px;padding-top:12px;border-top:1px solid var(--line);">
+      <label class="f utility">New Day 1 date</label>
+      <input type="date" id="restartDateInput" style="max-width:220px;">
+      <p class="note">This clears all logged sleep, weight, study time, schedule ticks, and any per-day schedule edits, and starts the challenge over from Day 1 on the date above. Your subjects, sub-tasks, gym days, and schedule templates are kept as they are.</p>
+      <div class="row-actions">
+        <button class="btn danger small utility" id="restartConfirmBtn">Erase data & restart</button>
+        <button class="btn ghost small utility" id="restartCancelBtn">Cancel</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="today-head">
+      <h2 id="todayTitle" style="margin:0;">Day 1</h2>
+      <span class="tag utility" id="todayTag">GYM</span>
+    </div>
+
+    <div class="grid3 sleepGrid">
+      <div>
+        <label class="f utility">Slept at</label>
+        <input type="time" id="sleepTime">
+      </div>
+      <div>
+        <label class="f utility">Woke up at</label>
+        <input type="time" id="wakeTime">
+      </div>
+      <div>
+        <label class="f utility">Sleep duration</label>
+        <input type="text" id="sleepDur" disabled style="background:#f3f0e6;">
+      </div>
+    </div>
+    <div class="grid3 sleepGrid" style="margin-top:12px;">
+      <div>
+        <label class="f utility" id="weightLabel" style="cursor:pointer;">Morning weight (kg) ✎</label>
+        <button type="button" class="time-chip utility" id="weightPickerBtn" style="width:100%;text-align:center;">
+          <span id="weightDisplay">— kg</span>
+        </button>
+      </div>
+      <div style="grid-column:span 2;">
+        <label class="f utility">Note</label>
+        <input type="text" id="dietNote" placeholder="Notes for today">
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="today-head">
+      <h2 style="margin:0;">Today's schedule</h2>
+      <div class="row-actions" style="margin:0;">
+        <button class="btn ghost small utility" id="editTodaySchedBtn">✏️ Edit</button>
+        <button class="btn ghost small utility" id="resetTodaySchedBtn" style="display:none;">Reset to template</button>
+      </div>
+    </div>
+    <ul class="sched-list utility" id="schedList"></ul>
+    <div id="addTodayItemWrap" style="display:none;margin-top:8px;">
+      <button class="btn ghost small utility" id="addTodayItem">+ Add item</button>
+    </div>
+    <p class="note" id="schedNote">Edit the schedule template itself (add/remove items, change times) in the <strong>Edit / Settings</strong> tab. Tap <strong>✏️ Edit</strong> to change only today — other days stay untouched.</p>
+  </div>
+
+  <div class="card">
+    <h2>Study subjects</h2>
+    <div id="subjectsWrap"></div>
+    <div id="addTodaySubjectWrap" style="display:none;margin-top:10px;">
+      <div class="customRow utility" style="display:flex;gap:8px;flex-wrap:wrap;">
+        <input type="text" id="todaySubjectNameIn" placeholder="Subject name (e.g. Grammar practice)">
+        <button class="btn primary small utility" id="todaySubjectAddBtn">Add</button>
+        <button class="btn ghost small utility" id="todaySubjectCancelBtn">Cancel</button>
+      </div>
+    </div>
+    <button class="btn ghost small utility" id="addTodaySubjectBtn" style="margin-top:10px;">+ Add subject (today only)</button>
+    <p class="note">Tap ✏️ on any subject to rename it or edit its sub-tasks directly here. Changes to template subjects apply to all days. Use "+ Add subject (today only)" to add something just for today.</p>
+  </div>
+
+  <div class="card">
+    <div class="today-head">
+      <h2 style="margin:0;">Morning Routine</h2>
+      <button class="btn ghost small utility" id="editRoutineBtn">✏️ Edit list</button>
+    </div>
+    <ul class="sched-list utility" id="routineList"></ul>
+    <div id="routineEditWrap" style="display:none;margin-top:10px;">
+      <ul class="sched-list utility" id="routineEditList"></ul>
+      <button class="btn ghost small utility" id="addRoutineItem">+ Add item</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>Brush Teeth</h2>
+    <div class="brush-options utility" id="brushOptions">
+      <label class="brush-opt"><input type="radio" name="brushTeeth" value="once" id="brushOnce"><span>Once</span></label>
+      <label class="brush-opt"><input type="radio" name="brushTeeth" value="twice" id="brushTwice"><span>Twice</span></label>
+    </div>
+    <div class="brush-options utility brush-options-row2">
+      <label class="brush-opt"><input type="radio" name="brushTeeth" value="thrice" id="brushThrice"><span>Third time</span></label>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>Diet Tracker</h2>
+    <ul class="sched-list utility" id="dietList">
+      <li><input type="checkbox" id="dietBreakfast"><span class="sched-text">Breakfast</span></li>
+      <li><input type="checkbox" id="dietLunch"><span class="sched-text">Lunch</span></li>
+      <li><input type="checkbox" id="dietDinner"><span class="sched-text">Dinner</span></li>
+    </ul>
+  </div>
+
+  <div class="card">
+    <h2>Daily Rating</h2>
+    <div class="star-row utility" id="starRow">
+      <span class="star" data-val="1">☆</span>
+      <span class="star" data-val="2">☆</span>
+      <span class="star" data-val="3">☆</span>
+      <span class="star" data-val="4">☆</span>
+      <span class="star" data-val="5">☆</span>
+    </div>
+    <p class="note">Tap a star to rate how successful your day was overall.</p>
+  </div>
+
+  <div class="card">
+    <h2>⭐ Today's priority</h2>
+    <textarea id="priorityNote" class="utility" rows="3" placeholder="The one thing to get done first today…"></textarea>
+    <p class="note">A quick reminder for whatever matters most today. Saved per day, just like everything else.</p>
+  </div>
+
+</section>
+
+<!-- ANALYTICS TAB -->
+<section class="tabpanel" id="tab-analytics">
+  <div class="stat-cards utility" id="statCards"></div>
+
+  <div class="card">
+    <h2>Overall time split by subject</h2>
+    <canvas id="pieChart" height="260"></canvas>
+  </div>
+
+  <div class="card">
+    <h2>Daily total study time</h2>
+    <canvas id="barChart" height="220"></canvas>
+  </div>
+
+  <div class="card">
+    <h2>Subject breakdown per day</h2>
+    <canvas id="stackedChart" height="240"></canvas>
+  </div>
+
+  <div class="card">
+    <h2>Sleep hours per day</h2>
+    <canvas id="sleepChart" height="200"></canvas>
+  </div>
+
+  <div class="card">
+    <h2>Weight progress</h2>
+    <canvas id="weightChart" height="200"></canvas>
+  </div>
+
+</section>
+
+<!-- WEEKLY TAB -->
+<section class="tabpanel" id="tab-weekly">
+  <div class="card">
+    <div class="week-nav">
+      <button class="iconbtn" id="weekPrev">‹</button>
+      <strong id="weekLabel">Week 1</strong>
+      <button class="iconbtn" id="weekNext">›</button>
+    </div>
+    <div style="overflow-x:auto;">
+      <table class="report" id="weekTable"></table>
+    </div>
+  </div>
+</section>
+
+<!-- ALL DAYS TAB -->
+<section class="tabpanel" id="tab-all">
+  <div class="card">
+    <h2>All tracked days</h2>
+    <div class="allday-grid utility" id="allDaysGrid"></div>
+  </div>
+</section>
+
+<!-- 30-DAY PLAN TAB -->
+<section class="tabpanel" id="tab-plan">
+
+  <div class="card">
+    <h2>VIU / CIU Study Plan</h2>
+    <div class="plan-progress-label utility" id="planProgressLabel">0 / 48 days completed</div>
+    <div class="plan-progress-track"><div class="plan-progress-fill" id="planProgressFill" style="width:0%;"></div></div>
+    <div class="plan-finish-date" id="planFinishDate"></div>
+    <div class="plan-badges utility">
+      <span class="plan-badge" id="planBadgeCiu">CIU Complete 🎉</span>
+      <span class="plan-badge" id="planBadgeViu">VIU Complete 🎉</span>
+    </div>
+  </div>
+
+  <div id="planDaysWrap"></div>
+
+</section>
+
+<!-- LIFE TAB -->
+<section class="tabpanel" id="tab-life">
+
+  <div class="card">
+    <div class="today-head">
+      <h2 style="margin:0;">📊 Monthly Review</h2>
+      <button class="btn ghost small utility" id="toggleReviewBtn">View summary</button>
+    </div>
+    <p class="note">An auto-generated summary of your routine, diet, ratings, and goals for any month.</p>
+    <div id="monthlyReviewPanel" style="display:none;margin-top:10px;">
+      <div class="week-nav utility">
+        <button class="iconbtn" id="reviewPrev">‹</button>
+        <strong id="reviewMonthLabel">June 2026</strong>
+        <button class="iconbtn" id="reviewNext">›</button>
+      </div>
+      <div class="stat-cards utility" id="reviewStatCards"></div>
+      <h3 style="margin-top:16px;">Goals progress this period</h3>
+      <div id="reviewGoalsWrap"></div>
+    </div>
+  </div>
+
+  <!-- SHOPPING -->
+  <div class="card">
+    <div class="today-head" id="shoppingHeader" style="cursor:pointer;">
+      <h2 style="margin:0;">🛍️ Shopping <span class="chev" id="shoppingChev">▸</span></h2>
+    </div>
+    <div id="shoppingBody" style="display:none;margin-top:10px;">
+      <h3>Everyday Items</h3>
+      <input type="text" class="utility" id="everydaySearch" placeholder="Search everyday items…" style="margin-bottom:6px;">
+      <p class="note" style="margin-top:0;margin-bottom:10px;">Items you've ever added are remembered here, even after you delete them — search to find and re-add them.</p>
+      <ul class="sched-list utility" id="everydayList"></ul>
+      <button class="btn ghost small utility" id="addEverydayBtn">+ Add item</button>
+      <hr class="div">
+      <h3>Luxury Wishlist</h3>
+      <ul class="sched-list utility" id="luxuryList"></ul>
+      <button class="btn ghost small utility" id="addLuxuryBtn">+ Add item</button>
+    </div>
+  </div>
+
+  <!-- GOALS -->
+  <div class="card">
+    <div class="today-head" id="goalsHeader" style="cursor:pointer;">
+      <h2 style="margin:0;">🎯 Goals <span class="chev" id="goalsChev">▸</span></h2>
+    </div>
+    <div id="goalsBody" style="display:none;margin-top:10px;">
+      <h3>One-Month Goals</h3>
+      <div id="goalsWrap-oneMonth"></div>
+      <button class="btn ghost small utility addGoalBtn" data-cat="oneMonth">+ Add one-month goal</button>
+      <div class="goalPicker" id="goalPicker-oneMonth" style="display:none;margin-top:8px;"></div>
+      <hr class="div">
+      <h3>Short-Term Goals <span class="note" style="font-style:normal;">(3–12 months)</span></h3>
+      <div id="goalsWrap-shortTerm"></div>
+      <button class="btn ghost small utility addGoalBtn" data-cat="shortTerm">+ Add short-term goal</button>
+      <div class="goalPicker" id="goalPicker-shortTerm" style="display:none;margin-top:8px;"></div>
+      <hr class="div">
+      <h3>Long-Term Goals <span class="note" style="font-style:normal;">(1–5 years)</span></h3>
+      <div id="goalsWrap-longTerm"></div>
+      <button class="btn ghost small utility addGoalBtn" data-cat="longTerm">+ Add long-term goal</button>
+      <div class="goalPicker" id="goalPicker-longTerm" style="display:none;margin-top:8px;"></div>
+      <hr class="div">
+      <button class="btn ghost small utility" id="toggleArchivedGoals">Show archived goals</button>
+      <div id="archivedGoalsWrap" style="display:none;margin-top:10px;"></div>
+    </div>
+  </div>
+
+
+</section>
+
+<!-- SETTINGS TAB -->
+<section class="tabpanel" id="tab-settings">
+
+  <div class="card">
+    <h2>Challenge start date</h2>
+    <input type="date" id="startDateInput" style="max-width:220px;">
+    <p class="note">Day 1 of the challenge. Used to figure out which real weekday each day falls on.</p>
+  </div>
+
+  <div class="card">
+    <h2>Weekly pattern</h2>
+    <p class="note" style="margin-top:0;">Fixed: <strong>Monday, Wednesday, Saturday</strong> are Gym days · <strong>Sunday, Tuesday, Thursday</strong> are Home days · <strong>Friday</strong> is always a Review day (no new chapters). This pattern is locked and applies automatically based on the real calendar date.</p>
+  </div>
+
+  <div class="card">
+    <h2>Schedule templates</h2>
+    <p class="note">These are the default Gym/Home/Review schedules used by any day that hasn't been individually edited. If you used "Edit just today" on a specific day, that day keeps its own version and won't change when you edit the template here.</p>
+    <h3>Gym day schedule <span class="note" style="font-style:normal;">(Mon, Wed, Sat)</span></h3>
+    <ul class="sched-list utility" id="schedEditGym"></ul>
+    <button class="btn ghost small utility" id="addGymItem">+ Add item</button>
+    <hr class="div">
+    <h3>Home day schedule <span class="note" style="font-style:normal;">(Sun, Tue, Thu)</span></h3>
+    <ul class="sched-list utility" id="schedEditHome"></ul>
+    <button class="btn ghost small utility" id="addHomeItem">+ Add item</button>
+    <hr class="div">
+    <h3>Friday review schedule</h3>
+    <ul class="sched-list utility" id="schedEditReview"></ul>
+    <button class="btn ghost small utility" id="addReviewItem">+ Add item</button>
+  </div>
+
+  <div class="card">
+    <h2>Subjects & sub-tasks</h2>
+    <div id="subjectsEditWrap"></div>
+    <button class="btn ghost small utility" id="addSubjectBtn">+ Add subject</button>
+  </div>
+
+  <div class="card">
+    <h2>Danger zone</h2>
+    <div class="row-actions">
+      <button class="btn danger small utility" id="restartBtn2">Restart challenge from Day 1</button>
+      <button class="btn danger small utility" id="wipeBtn">Erase everything (data + settings)</button>
+    </div>
+    <p class="note">"Restart" clears all logged days but keeps your subjects, gym days, and schedule templates. "Erase everything" also resets those back to the original defaults.</p>
+  </div>
+
+</section>
+
+</main>
+
+<!-- Reusable iOS-style scroll-wheel time picker, used wherever a study duration (h/m) is set -->
+<div id="timePickerOverlay" class="time-picker-overlay">
+  <div class="time-picker-sheet">
+    <div class="time-picker-header">
+      <button class="btn ghost small utility" id="timePickerCancel">Cancel</button>
+      <strong>Set time spent</strong>
+      <button class="btn primary small utility" id="timePickerDone">Done</button>
+    </div>
+    <div class="time-picker-wheels">
+      <div class="wheel-col">
+        <div class="wheel" id="wheelHours"></div>
+        <div class="wheel-label">hours</div>
+      </div>
+      <div class="wheel-col">
+        <div class="wheel" id="wheelMinutes"></div>
+        <div class="wheel-label">minutes</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Reusable iOS-style scroll-wheel clock-time picker, used for schedule item times -->
+<div id="clockPickerOverlay" class="time-picker-overlay">
+  <div class="time-picker-sheet">
+    <div class="time-picker-header">
+      <button class="btn ghost small utility" id="clockPickerCancel">Cancel</button>
+      <strong>Set time</strong>
+      <button class="btn primary small utility" id="clockPickerDone">Done</button>
+    </div>
+    <div class="time-picker-wheels">
+      <div class="wheel-col">
+        <div class="wheel" id="wheelClockHour"></div>
+        <div class="wheel-label">hour</div>
+      </div>
+      <div class="wheel-col">
+        <div class="wheel" id="wheelClockMinute"></div>
+        <div class="wheel-label">minute</div>
+      </div>
+      <div class="wheel-col">
+        <div class="wheel" id="wheelClockAmPm"></div>
+        <div class="wheel-label">&nbsp;</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Reusable iOS-style scroll-wheel weight picker, used for morning weight (kg) -->
+<div id="weightPickerOverlay" class="time-picker-overlay">
+  <div class="time-picker-sheet">
+    <div class="time-picker-header">
+      <button class="btn ghost small utility" id="weightPickerCancel">Cancel</button>
+      <strong>Set weight (kg)</strong>
+      <button class="btn primary small utility" id="weightPickerDone">Done</button>
+    </div>
+    <div class="time-picker-wheels">
+      <div class="wheel-col">
+        <div class="wheel" id="wheelWeightKg"></div>
+        <div class="wheel-label">kg</div>
+      </div>
+      <div class="wheel-col">
+        <div class="wheel" id="wheelWeightTenth"></div>
+        <div class="wheel-label">grams</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ---------------- TIME PICKER (iOS-style scroll wheels) ---------------- */
+const WHEEL_ITEM_H = 40;
+const WHEEL_VIEWPORT_H = 160; // must match .wheel{height:...} in CSS
+let timePickerOnDone = null;
+let clockPickerOnDone = null;
+
+// Generic wheel builder: `labels` is the array of strings shown/scrolled through.
+function buildWheel(el, labels, currentIdx){
+  el.innerHTML = "";
+  // Padding above/below sized to half the viewport (minus half an item) so the
+  // first/last real value can scroll all the way to dead-center — not just one
+  // item's worth of padding, which leaves short lists (e.g. AM/PM, only 2
+  // options) with zero actual scroll room and stuck unable to reach the 2nd item.
+  const padH = (WHEEL_VIEWPORT_H - WHEEL_ITEM_H) / 2;
+  const pad1 = document.createElement("div");
+  pad1.className = "wheel-item pad"; pad1.style.height = padH+"px";
+  el.appendChild(pad1);
+  labels.forEach(label=>{
+    const item = document.createElement("div");
+    item.className = "wheel-item";
+    item.style.height = WHEEL_ITEM_H+"px";
+    item.textContent = label;
+    el.appendChild(item);
+  });
+  const pad2 = document.createElement("div");
+  pad2.className = "wheel-item pad"; pad2.style.height = padH+"px";
+  el.appendChild(pad2);
+  const clamped = Math.max(0, Math.min(labels.length-1, currentIdx||0));
+  el.scrollTop = clamped * WHEEL_ITEM_H;
+}
+// Positions a picker's sheet right next to the element the person tapped,
+// instead of always at the bottom of the screen — so the popover opens where
+// their attention already is. Falls back to clamping within the viewport
+// and flips above the anchor if there isn't room below.
+function positionSheetNearAnchor(overlayEl, anchorEl){
+  const sheet = overlayEl.querySelector(".time-picker-sheet");
+  if(!anchorEl){
+    sheet.style.top = "50%"; sheet.style.left = "50%";
+    sheet.style.transform = "translate(-50%,-50%)";
+    sheet.classList.remove("arrow-up","arrow-down");
+    return;
+  }
+  const rect = anchorEl.getBoundingClientRect();
+  const sheetW = Math.min(380, window.innerWidth*0.9);
+  const margin = 10;
+  // Measure sheet height by temporarily showing it off-screen if needed
+  sheet.style.transform = "none";
+  sheet.style.width = sheetW+"px";
+  const sheetH = sheet.offsetHeight || 260;
+
+  const spaceBelow = window.innerHeight - rect.bottom;
+  const openBelow = spaceBelow > sheetH + margin*2 || spaceBelow > rect.top;
+
+  let top = openBelow ? rect.bottom + margin : rect.top - sheetH - margin;
+  top = Math.max(margin, Math.min(top, window.innerHeight - sheetH - margin));
+
+  let left = rect.left + rect.width/2 - sheetW/2;
+  left = Math.max(margin, Math.min(left, window.innerWidth - sheetW - margin));
+
+  sheet.style.top = top+"px";
+  sheet.style.left = left+"px";
+
+  const arrowX = Math.max(16, Math.min(sheetW-30, (rect.left + rect.width/2) - left - 7));
+  sheet.style.setProperty("--arrow-x", arrowX+"px");
+  sheet.classList.remove("arrow-up","arrow-down");
+  sheet.classList.add(openBelow ? "arrow-up" : "arrow-down");
+}
+function getWheelIndex(el, count){
+  const idx = Math.round(el.scrollTop / WHEEL_ITEM_H);
+  return Math.max(0, Math.min(count-1, idx));
+}
+function snapWheel(el){
+  const idx = Math.round(el.scrollTop / WHEEL_ITEM_H);
+  el.scrollTo({top: idx*WHEEL_ITEM_H, behavior:"smooth"});
+}
+function attachWheelSnap(el){
+  let t;
+  el.addEventListener("scroll", ()=>{
+    clearTimeout(t);
+    t = setTimeout(()=>snapWheel(el), 130);
+  });
+}
+[document.getElementById("wheelHours"),document.getElementById("wheelMinutes"),
+ document.getElementById("wheelClockHour"),document.getElementById("wheelClockMinute"),document.getElementById("wheelClockAmPm"),
+ document.getElementById("wheelWeightKg"),document.getElementById("wheelWeightTenth")]
+ .forEach(attachWheelSnap);
+
+const HOUR_LABELS = Array.from({length:24},(_,i)=>String(i).padStart(2,"0"));
+const MIN_LABELS = Array.from({length:60},(_,i)=>String(i).padStart(2,"0"));
+
+// Duration picker (e.g. "1h 30m" spent on a subject). Call with current h/m and a
+// callback that receives the chosen (h,m) when the user taps "Done".
+function openTimePicker(curH, curM, onDone, anchorEl){
+  timePickerOnDone = onDone;
+  buildWheel(document.getElementById("wheelHours"), HOUR_LABELS, curH||0);
+  buildWheel(document.getElementById("wheelMinutes"), MIN_LABELS, curM||0);
+  const overlay = document.getElementById("timePickerOverlay");
+  overlay.classList.add("show");
+  positionSheetNearAnchor(overlay, anchorEl);
+}
+document.getElementById("timePickerDone").addEventListener("click",()=>{
+  const h = getWheelIndex(document.getElementById("wheelHours"), HOUR_LABELS.length);
+  const m = getWheelIndex(document.getElementById("wheelMinutes"), MIN_LABELS.length);
+  document.getElementById("timePickerOverlay").classList.remove("show");
+  if(timePickerOnDone) timePickerOnDone(h,m);
+  timePickerOnDone = null;
+});
+document.getElementById("timePickerCancel").addEventListener("click",()=>{
+  document.getElementById("timePickerOverlay").classList.remove("show");
+  timePickerOnDone = null;
+});
+
+// Clock-time picker (e.g. "07:30 AM" schedule item time). Call with the current
+// time string and a callback that receives the new formatted string on "Done".
+const CLOCK_HOUR_LABELS = Array.from({length:12},(_,i)=>String(i+1).padStart(2,"0")); // 01-12
+const CLOCK_AMPM_LABELS = ["AM","PM"];
+function parseClockTime(str){
+  const m = String(str||"").trim().match(/^(\d{1,2}):(\d{2})\s*([AaPp][Mm])$/);
+  if(!m) return {h:12, m:0, ampm:"PM"};
+  let h = parseInt(m[1],10); if(!(h>=1 && h<=12)) h = 12;
+  let mins = parseInt(m[2],10); if(!(mins>=0 && mins<=59)) mins = 0;
+  return {h, m:mins, ampm:m[3].toUpperCase()};
+}
+function formatClockTime(h,m,ampm){
+  return String(h).padStart(2,"0")+":"+String(m).padStart(2,"0")+" "+ampm;
+}
+function openClockPicker(curTimeStr, onDone, anchorEl){
+  clockPickerOnDone = onDone;
+  const parsed = parseClockTime(curTimeStr);
+  buildWheel(document.getElementById("wheelClockHour"), CLOCK_HOUR_LABELS, parsed.h-1);
+  buildWheel(document.getElementById("wheelClockMinute"), MIN_LABELS, parsed.m);
+  buildWheel(document.getElementById("wheelClockAmPm"), CLOCK_AMPM_LABELS, parsed.ampm==="AM"?0:1);
+  const overlay = document.getElementById("clockPickerOverlay");
+  overlay.classList.add("show");
+  positionSheetNearAnchor(overlay, anchorEl);
+}
+document.getElementById("clockPickerDone").addEventListener("click",()=>{
+  const hIdx = getWheelIndex(document.getElementById("wheelClockHour"), CLOCK_HOUR_LABELS.length);
+  const mIdx = getWheelIndex(document.getElementById("wheelClockMinute"), MIN_LABELS.length);
+  const apIdx = getWheelIndex(document.getElementById("wheelClockAmPm"), CLOCK_AMPM_LABELS.length);
+  const formatted = formatClockTime(Number(CLOCK_HOUR_LABELS[hIdx]), Number(MIN_LABELS[mIdx]), CLOCK_AMPM_LABELS[apIdx]);
+  document.getElementById("clockPickerOverlay").classList.remove("show");
+  if(clockPickerOnDone) clockPickerOnDone(formatted);
+  clockPickerOnDone = null;
+});
+document.getElementById("clockPickerCancel").addEventListener("click",()=>{
+  document.getElementById("clockPickerOverlay").classList.remove("show");
+  clockPickerOnDone = null;
+});
+
+// Weight picker (e.g. "56.78" kg = 56 kg and 78 "grams" wheel ticks, i.e.
+// hundredths of a kg). Call with the current weight (number or numeric
+// string) and a callback that receives the chosen value as a string
+// formatted to two decimal places when the user taps "Done".
+let weightPickerOnDone = null;
+const WEIGHT_KG_LABELS = Array.from({length:201},(_,i)=>String(i+30)); // 30–230 kg
+const WEIGHT_TENTH_LABELS = Array.from({length:100},(_,i)=>String(i).padStart(2,"0")); // 00–99
+function openWeightPicker(curWeight, onDone, anchorEl){
+  weightPickerOnDone = onDone;
+  let kg = 70, gram = 0;
+  const parsed = parseFloat(curWeight);
+  if(!isNaN(parsed) && parsed>0){
+    kg = Math.max(30, Math.min(230, Math.floor(parsed)));
+    gram = Math.round((parsed - Math.floor(parsed))*100);
+    if(gram>99){ gram=0; kg=Math.min(230,kg+1); }
+  }
+  buildWheel(document.getElementById("wheelWeightKg"), WEIGHT_KG_LABELS, kg-30);
+  buildWheel(document.getElementById("wheelWeightTenth"), WEIGHT_TENTH_LABELS, gram);
+  const overlay = document.getElementById("weightPickerOverlay");
+  overlay.classList.add("show");
+  positionSheetNearAnchor(overlay, anchorEl);
+}
+document.getElementById("weightPickerDone").addEventListener("click",()=>{
+  const kgIdx = getWheelIndex(document.getElementById("wheelWeightKg"), WEIGHT_KG_LABELS.length);
+  const gramIdx = getWheelIndex(document.getElementById("wheelWeightTenth"), WEIGHT_TENTH_LABELS.length);
+  const value = (Number(WEIGHT_KG_LABELS[kgIdx]) + gramIdx/100).toFixed(2);
+  document.getElementById("weightPickerOverlay").classList.remove("show");
+  if(weightPickerOnDone) weightPickerOnDone(value);
+  weightPickerOnDone = null;
+});
+document.getElementById("weightPickerCancel").addEventListener("click",()=>{
+  document.getElementById("weightPickerOverlay").classList.remove("show");
+  weightPickerOnDone = null;
+});
+
+/* ---------------- STATE ---------------- */
+const STORAGE_KEY = "engChallengeTracker_v1";
+const WEEKDAY_NAMES = ["Sun","Mon","Tue","Wed","Thu","Fri","Sat"];
+
+function defaultState(){
+  const planStartDate = "2026-07-01"; // ISO date string "YYYY-MM-DD"; Day 1 of the plan
+  return {
+    startDate: "2026-07-01",
+    totalDays: 30,
+    gymWeekdays: [1,3,6], // Mon, Wed, Sat — kept for legacy migration only; day-type is now fixed by dayKind()
+    schedule: {
+      gym: [
+        {id:uid(),time:"07:30 AM",text:"Wake up"},
+        {id:uid(),time:"07:30 AM",text:"Morning routine, makeup and getting ready (until 9:15)"},
+        {id:uid(),time:"09:15 AM",text:"Leave for gym"},
+        {id:uid(),time:"09:30 AM",text:"Gym session (until 1:00 PM)"},
+        {id:uid(),time:"01:00 PM",text:"Travel home and prepare lunch"},
+        {id:uid(),time:"02:00 PM",text:"Lunch"},
+        {id:uid(),time:"03:00 PM",text:"Rest and decompress"},
+        {id:uid(),time:"03:45 PM",text:"VIU: Chapter 1 (90 min)"},
+        {id:uid(),time:"05:15 PM",text:"Break (15 min)"},
+        {id:uid(),time:"05:30 PM",text:"VIU: Chapter 2 (90 min)"},
+        {id:uid(),time:"07:00 PM",text:"Dinner (30 min)"},
+        {id:uid(),time:"07:30 PM",text:"CIU: Chapter 1 (60 min)"},
+        {id:uid(),time:"08:30 PM",text:"Break (15 min)"},
+        {id:uid(),time:"08:45 PM",text:"CIU: Chapter 2 (60 min)"},
+        {id:uid(),time:"09:45 PM",text:"Break (15 min)"},
+        {id:uid(),time:"10:00 PM",text:"BBC Podcast: Listen, write, review, notes (1h 45min) — Monday and Wednesday only"},
+        {id:uid(),time:"10:00 PM",text:"Spaced review session (45 min) — Saturday only"},
+        {id:uid(),time:"11:45 PM",text:"Break (15 min)"},
+        {id:uid(),time:"12:00 AM",text:"YouTube (45 min)"},
+        {id:uid(),time:"01:00 AM",text:"Bedtime"}
+      ],
+      home: [
+        {id:uid(),time:"08:00 AM",text:"Wake up and morning routine"},
+        {id:uid(),time:"08:30 AM",text:"YouTube (45 min)"},
+        {id:uid(),time:"09:15 AM",text:"Get ready for workout"},
+        {id:uid(),time:"09:30 AM",text:"Home workout (1 hour)"},
+        {id:uid(),time:"10:30 AM",text:"Shower and freshen up (30 min)"},
+        {id:uid(),time:"11:00 AM",text:"CIU: Chapter 1 (60 min)"},
+        {id:uid(),time:"12:00 PM",text:"Break (15 min)"},
+        {id:uid(),time:"12:15 PM",text:"CIU: Chapter 2 (60 min)"},
+        {id:uid(),time:"01:15 PM",text:"BBC Podcast Part 1 (45 min)"},
+        {id:uid(),time:"02:00 PM",text:"Lunch"},
+        {id:uid(),time:"03:00 PM",text:"Free time"},
+        {id:uid(),time:"04:15 PM",text:"VIU: Chapter 1 (90 min)"},
+        {id:uid(),time:"05:45 PM",text:"Break (15 min)"},
+        {id:uid(),time:"06:00 PM",text:"VIU: Chapter 2 (90 min)"},
+        {id:uid(),time:"07:30 PM",text:"Dinner (30 min)"},
+        {id:uid(),time:"08:00 PM",text:"VIU: Chapter 3 (90 min)"},
+        {id:uid(),time:"09:30 PM",text:"Break (30 min)"},
+        {id:uid(),time:"10:00 PM",text:"BBC Podcast Part 2 (60 min) — Friday and Sunday only"},
+        {id:uid(),time:"10:00 PM",text:"Spaced Review (45 min) — Tuesday and Thursday only"},
+        {id:uid(),time:"12:30 AM",text:"Bedtime"}
+      ],
+      review: [
+        {id:uid(),time:"08:00 AM",text:"Wake up and morning routine"},
+        {id:uid(),time:"08:30 AM",text:"Breakfast"},
+        {id:uid(),time:"09:00 AM",text:"Spaced review: starred words and previous notes (90 min)"},
+        {id:uid(),time:"10:30 AM",text:"Break (15 min)"},
+        {id:uid(),time:"10:45 AM",text:"Review Collocation in Use notes (60 min)"},
+        {id:uid(),time:"11:45 AM",text:"Break (15 min)"},
+        {id:uid(),time:"12:00 PM",text:"Review Vocabulary in Use notes (60 min)"},
+        {id:uid(),time:"01:00 PM",text:"Lunch"},
+        {id:uid(),time:"02:00 PM",text:"Free time"},
+        {id:uid(),time:"04:00 PM",text:"BBC Podcast: Listen, write, review, notes (1h 45min)"},
+        {id:uid(),time:"05:45 PM",text:"Break (15 min)"},
+        {id:uid(),time:"06:00 PM",text:"Weekly review: write paragraph using top 10 words of the week"},
+        {id:uid(),time:"07:00 PM",text:"Dinner"},
+        {id:uid(),time:"12:30 AM",text:"Bedtime"}
+      ]
+    },
+    subjects: [
+      {id:uid(), name:"Vocabulary in Use", color:"#3c6e52", subtasks:[
+        {id:uid(),name:"Chapter 1"},{id:uid(),name:"Chapter 2"},{id:uid(),name:"Chapter 3"}
+      ]},
+      {id:uid(), name:"Collocation in Use", color:"#bb5b3d", subtasks:[
+        {id:uid(),name:"Chapter 1"},{id:uid(),name:"Chapter 2"}
+      ]},
+      {id:uid(), name:"BBC Podcast", color:"#c79a3e", subtasks:[
+        {id:uid(),name:"Listening"},{id:uid(),name:"Typing"},{id:uid(),name:"Review"},{id:uid(),name:"Notebook"}
+      ]},
+      {id:uid(), name:"YouTube", color:"#5b7a9c", subtasks:[
+        {id:uid(),name:"Listening"},{id:uid(),name:"Note"},{id:uid(),name:"Review"}
+      ]}
+    ],
+    routineItems: [
+      {id:uid(), name:"Wash Face"},
+      {id:uid(), name:"Apply Face Cream"},
+      {id:uid(), name:"Take Lactogum"},
+      {id:uid(), name:"Apply Body Oil"},
+      {id:uid(), name:"Run a Bath"}
+    ],
+    shopping: { everyday: [], luxury: [], everydayMemory: [] },
+    goals: { oneMonth: [], shortTerm: [], longTerm: [] },
+    days: {}, // dayIndex(1-based) -> {sleepTime,wakeTime,weight,dietNote,priorityNote,scheduleChecks:{itemId:bool},scheduleOverride:null|array,subjects:{subjectId:{subtaskId:{done,h,m}}},routine:{itemId:bool},brushTeeth:""|"once"|"twice"|"thrice",diet:{breakfast,lunch,dinner},starRating:0-5}
+    planStartDate: planStartDate,
+    studyPlan: buildStudyPlanDays(planStartDate),
+    // Calendar dates (ISO strings) the user has pushed. A pushed day's
+    // content is held back so the same item reappears at the next
+    // same-type (gym/home) day instead of advancing — see getPlanSchedule().
+    planPushedDays: {},
+    planResetV2Applied: true, // fresh installs already start at the correct plan, so these one-time migrations don't need to re-fire for them
+    planResetV3Applied: true
+  };
+}
+
+// Builds the 47-ish study-day definitions by walking the calendar forward
+// from state.planStartDate, using the same fixed weekly pattern as the
+// rest of the app (Mon/Wed/Sat=gym, Sun/Tue/Thu=home, Fri=review). This
+// way the chapter numbering always starts at Chapter 1 on Day 1 and stays
+// internally consistent no matter what weekday the plan happens to start
+// on — gym days get 2 new VIU chapters, home days get 3; CIU gets 2 chapters
+// per content day (gym or home) until its 60-chapter pool runs out, then
+// VIU continues alone until chapter 101. The evening label cycles through
+// a repeating 6-day pattern (BBC, BBC, REV, BBC, REV, REV) counted only
+// across content days, matching the original hand-authored schedule.
+function buildStudyPlanDays(planStartDate){
+  const VIU_MAX = 101;
+  const CIU_MAX = 60;
+  const EVENING_CYCLE = ["BBC","BBC","REV","BBC","REV","REV"];
+
+  const days = [];
+  let date = new Date(planStartDate + "T00:00:00");
+  let viuCursor = 1;
+  let ciuCursor = 1;
+  let contentDayCount = 0;
+  let guard = 0;
+
+  while(viuCursor <= VIU_MAX && guard < 400){
+    guard++;
+    const wd = date.getDay();
+    const isReview = wd===5;
+    const type = isReview ? "review" : (wd===1||wd===3||wd===6) ? "gym" : "home";
+
+    if(isReview){
+      days.push({id:days.length, type:"review", viuChapters:"", ciuChapters:"", evening:"", isReview:true, viuDone:false, ciuDone:false, dayComplete:false});
+    }else{
+      const viuCount = type==="gym" ? 2 : 3;
+      const viuNums = [];
+      for(let i=0;i<viuCount && viuCursor<=VIU_MAX;i++){ viuNums.push(viuCursor); viuCursor++; }
+      const ciuNums = [];
+      if(ciuCursor <= CIU_MAX){
+        for(let i=0;i<2 && ciuCursor<=CIU_MAX;i++){ ciuNums.push(ciuCursor); ciuCursor++; }
+      }
+      const evening = EVENING_CYCLE[contentDayCount % EVENING_CYCLE.length];
+      contentDayCount++;
+      days.push({
+        id:days.length, type, isReview:false,
+        viuChapters: viuNums.map(n=>"Chapter "+n).join(", "),
+        ciuChapters: ciuNums.map(n=>"Chapter "+n).join(", "),
+        evening, viuDone:false, ciuDone:false, dayComplete:false
+      });
+    }
+    date.setDate(date.getDate()+1);
+  }
+  return days;
+}
+
+const GOAL_COLORS = ["#3c6e52","#bb5b3d","#c79a3e","#3c5a8c","#8a4f8c","#4f8c82","#a6743c","#5b6e9e"];
+const PALETTE = [
+  "#3c6e52","#bb5b3d","#c79a3e","#5b7a9c","#8a5b9c","#9c5b6e",
+  "#4a9e8a","#c45c8a","#7a9e3c","#e07b3a","#5c7ab5","#b57a3c",
+  "#3a8cb5","#8cb53a","#b53a8c","#3ab58c"
+];
+
+function uid(){ return Math.random().toString(36).slice(2,10); }
+
+let state = loadState();
+let currentDay = 1;
+let currentWeek = 1;
+let openSubjectIds = new Set();
+
+function loadState(){
+  try{
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if(raw) return migrate(JSON.parse(raw));
+  }catch(e){}
+  return defaultState();
+}
+function migrate(s){
+  const d = defaultState();
+  const freshSchedule = defaultState().schedule; // separate instance — Object.assign below mutates `d` in place, so `d.schedule` can't be used as "the original default" afterwards
+  const hadResetFlagBeforeMerge = !!s.planResetV2Applied; // must check the RAW incoming save, before Object.assign's default (true) silently fills the gap for keys the old save never had
+  const hadResetV3FlagBeforeMerge = !!s.planResetV3Applied; // same reasoning, for the second one-time reset (July 1 / Chapter 1)
+  const merged = Object.assign(d, s);
+  if(!merged.shopping) merged.shopping = { everyday: [], luxury: [], everydayMemory: [] };
+  if(!merged.shopping.everydayMemory) merged.shopping.everydayMemory = [];
+  if(!merged.goals) merged.goals = { oneMonth: [], shortTerm: [], longTerm: [] };
+  // Friday review-day schedule template: backfill for saves made before
+  // this feature existed (schedule.gym/home already get merged in via
+  // Object.assign above, but schedule.review needs an explicit default
+  // since old saves' `schedule` object fully overwrites the default one
+  // and won't contain it).
+  if(!merged.schedule) merged.schedule = freshSchedule;
+  if(!merged.schedule.review || !merged.schedule.review.length) merged.schedule.review = freshSchedule.review;
+  // Subjects: backfill a color for any subject saved before per-subject
+  // colors existed (so it keeps a stable color instead of jumping around
+  // based on array position), and add the YouTube subject if it's missing.
+  if(!merged.subjects || !Array.isArray(merged.subjects)) merged.subjects = defaultState().subjects;
+  merged.subjects.forEach((subj,i)=>{
+    if(!subj.color) subj.color = PALETTE[i % PALETTE.length];
+  });
+  if(!merged.subjects.some(s=>s.name.trim().toLowerCase()==="youtube")){
+    merged.subjects.push({id:uid(), name:"YouTube", color:PALETTE[merged.subjects.length % PALETTE.length], subtasks:[
+      {id:uid(),name:"Listening"},{id:uid(),name:"Note"},{id:uid(),name:"Review"}
+    ]});
+  }else{
+    // A previous version of this app briefly shipped YouTube with the
+    // wrong subtasks ("Listening"/"Done"). If that's still exactly what's
+    // saved (i.e. the user hasn't customized it since), correct it to the
+    // intended "Listening"/"Note"/"Review". Leave it alone if it's been
+    // changed to anything else, so we never clobber real customization.
+    const yt = merged.subjects.find(s=>s.name.trim().toLowerCase()==="youtube");
+    const names = yt.subtasks.map(t=>t.name);
+    if(names.length===2 && names[0]==="Listening" && names[1]==="Done"){
+      yt.subtasks = [{id:uid(),name:"Listening"},{id:uid(),name:"Note"},{id:uid(),name:"Review"}];
+    }
+  }
+  let colorIdx = 0;
+  ["oneMonth","shortTerm","longTerm"].forEach(cat=>{
+    (merged.goals[cat]||[]).forEach(g=>{
+      if(!g.color){ g.color = GOAL_COLORS[colorIdx % GOAL_COLORS.length]; }
+      colorIdx++;
+      if(!g.subtasks) g.subtasks = [];
+      g.subtasks.forEach(st=>{
+        if(st.substeps===undefined) st.substeps = [];
+        if(st.prize===undefined) st.prize = "";
+      });
+    });
+  });
+  // 30-Day Plan: backfill for saves made before this feature existed, and
+  // patch up the per-day shape in case fields were added later. If the old
+  // 39-day plan, or the old swap-based push model (pushCount per item, no
+  // planPushedDays), is detected, reset to a fresh plan generated from
+  // merged.planStartDate. (A clean reset is the safest option here since
+  // the old slot-swap ordering can't be reliably translated into this
+  // model.) The total day count is no longer a fixed 47 — it depends on
+  // which weekday the plan starts on — so just sanity-check it's in a
+  // plausible range instead of requiring an exact number.
+  const looksLikeOldShape = !merged.studyPlan || !Array.isArray(merged.studyPlan) ||
+    merged.studyPlan.length<45 || merged.studyPlan.length>52 || !merged.planPushedDays || merged.studyPlan.some(d=>d.id===undefined);
+  if(looksLikeOldShape){
+    merged.studyPlan = buildStudyPlanDays(merged.planStartDate || "2026-07-01");
+    merged.planPushedDays = {};
+    merged.planStartDate = merged.planStartDate || "2026-07-01";
+  }else{
+    merged.studyPlan.forEach(day=>{
+      if(day.viuDone===undefined) day.viuDone = false;
+      if(day.ciuDone===undefined) day.ciuDone = false;
+      if(day.dayComplete===undefined) day.dayComplete = false;
+      if(day.isReview===undefined) day.isReview = false;
+      delete day.pushCount; // superseded by planPushedDays-based scheduling
+      delete day.skipped;
+    });
+  }
+  if(!merged.planStartDate){
+    merged.planStartDate = "2026-07-01";
+  }
+  // One-time forced reset #2: the user fell behind again and asked to
+  // restart fresh from Wednesday, July 1 with chapters renumbered from
+  // Chapter 1. Uses its own flag (planResetV3Applied) so it fires exactly
+  // once even for people who already went through the June 29 reset above
+  // — after this one applies, ordinary migration takes back over and any
+  // further push/complete progress will stick through future reloads.
+  if(!hadResetV3FlagBeforeMerge){
+    merged.planStartDate = "2026-07-01";
+    merged.studyPlan = buildStudyPlanDays("2026-07-01");
+    merged.planPushedDays = {};
+    merged.planResetV2Applied = true; // also mark V2 satisfied so it never re-triggers on top of this
+    merged.planResetV3Applied = true;
+  }
+  return merged;
+}
+function saveState(){
+  showSaving();
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+  setTimeout(showSaved, 350);
+}
+
+/* ---------------- UNDO / REDO ---------------- */
+// Snapshot-based history. We capture a snapshot of `state` BEFORE any
+// user-triggered change/click/input event runs its handler (using the
+// capture phase, which fires before the element's own listener). That
+// means every action that mutates state automatically gets an undo step,
+// with no need to instrument each individual handler.
+const HISTORY_LIMIT = 100;
+const HISTORY_MERGE_MS = 600;
+let undoStack = [];
+let redoStack = [];
+let pendingSnapshot = null;   // snapshot taken before the current event burst
+let lastEventKey = null;
+let lastEventTime = 0;
+let restoringHistory = false;
+
+function snapshot(){ return JSON.stringify(state); }
+
+function captureBeforeChange(e){
+  if(restoringHistory) return;
+  const t = e.target;
+  if(!t || !(t.matches && t.matches("input,button,select,textarea,.star"))) return;
+  const now = Date.now();
+  // Build a merge key so rapid keystrokes in the same field collapse into
+  // one undo step instead of one per keystroke.
+  const key = (t.id || t.className || "") + ":" + (t.dataset ? JSON.stringify(t.dataset) : "");
+  if(e.type==="input" && key===lastEventKey && (now-lastEventTime)<HISTORY_MERGE_MS){
+    lastEventTime = now;
+    return; // still the same edit burst — keep the earlier pendingSnapshot
+  }
+  pendingSnapshot = snapshot();
+  lastEventKey = (e.type==="input") ? key : null;
+  lastEventTime = now;
+}
+function commitPendingSnapshot(){
+  if(pendingSnapshot===null) return;
+  // Only push if something actually changed
+  const current = snapshot();
+  if(current !== pendingSnapshot){
+    undoStack.push(pendingSnapshot);
+    if(undoStack.length>HISTORY_LIMIT) undoStack.shift();
+    redoStack = [];
+    refreshUndoButtons();
+  }
+  pendingSnapshot = null;
+}
+// capture phase: runs before bubbling listeners attached elsewhere
+document.addEventListener("input", captureBeforeChange, true);
+document.addEventListener("change", captureBeforeChange, true);
+document.addEventListener("click", captureBeforeChange, true);
+// commit after the triggering listeners have all run (bubble phase, deferred)
+document.addEventListener("input", ()=>setTimeout(commitPendingSnapshot,0), false);
+document.addEventListener("change", ()=>setTimeout(commitPendingSnapshot,0), false);
+document.addEventListener("click", ()=>setTimeout(commitPendingSnapshot,0), false);
+
+function refreshUndoButtons(){
+  document.getElementById("undoBtn").disabled = undoStack.length===0;
+  document.getElementById("redoBtn").disabled = redoStack.length===0;
+}
+function doUndo(){
+  if(!undoStack.length) return;
+  pendingSnapshot = null; lastEventKey = null;
+  redoStack.push(snapshot());
+  restoringHistory = true;
+  state = JSON.parse(undoStack.pop());
+  restoringHistory = false;
+  afterHistoryRestore();
+}
+function doRedo(){
+  if(!redoStack.length) return;
+  pendingSnapshot = null; lastEventKey = null;
+  undoStack.push(snapshot());
+  restoringHistory = true;
+  state = JSON.parse(redoStack.pop());
+  restoringHistory = false;
+  afterHistoryRestore();
+}
+function afterHistoryRestore(){
+  refreshUndoButtons();
+  saveState();
+  renderDayStrip();
+  renderToday();
+  if(document.getElementById("tab-analytics").classList.contains("active")) renderAnalytics();
+  if(document.getElementById("tab-weekly").classList.contains("active")) renderWeekly();
+  if(document.getElementById("tab-all").classList.contains("active")) renderAllDays();
+  if(document.getElementById("tab-plan").classList.contains("active")) renderPlan(false);
+  if(document.getElementById("tab-life").classList.contains("active")) renderLife();
+  if(document.getElementById("tab-settings").classList.contains("active")) renderSettings();
+}
+document.getElementById("undoBtn").addEventListener("click",e=>{ e.stopPropagation(); doUndo(); });
+document.getElementById("redoBtn").addEventListener("click",e=>{ e.stopPropagation(); doRedo(); });
+document.addEventListener("keydown",e=>{
+  const mod = e.ctrlKey || e.metaKey;
+  if(!mod) return;
+  if(e.key.toLowerCase()==="z" && !e.shiftKey){ e.preventDefault(); doUndo(); }
+  else if((e.key.toLowerCase()==="z" && e.shiftKey) || e.key.toLowerCase()==="y"){ e.preventDefault(); doRedo(); }
+});
+
+let saveTimer=null;
+function autosave(){
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(saveState, 250);
+}
+function showSaving(){
+  const el = document.getElementById("saveState");
+  el.textContent = "Saving…"; el.className = "save-state saving utility";
+}
+function showSaved(){
+  const el = document.getElementById("saveState");
+  el.textContent = "Saved"; el.className = "save-state saved utility";
+}
+
+function ensureDay(idx){
+  if(!state.days[idx]){
+    state.days[idx] = {sleepTime:"",wakeTime:"",weight:"",dietNote:"",priorityNote:"",scheduleChecks:{},scheduleOverride:null,subjects:{},routine:{},brushTeeth:"",diet:{breakfast:false,lunch:false,dinner:false},starRating:0};
+  }
+  const d = state.days[idx];
+  if(d.scheduleOverride===undefined) d.scheduleOverride = null;
+  if(d.priorityNote===undefined) d.priorityNote = "";
+  if(d.routine===undefined) d.routine = {};
+  if(d.brushTeeth===undefined) d.brushTeeth = "";
+  if(d.diet===undefined) d.diet = {breakfast:false,lunch:false,dinner:false};
+  if(d.starRating===undefined) d.starRating = 0;
+  if(d.extraSubjects===undefined) d.extraSubjects = [];
+  return d;
+}
+
+// Returns the schedule items that apply to this specific day:
+// the day's own override if it has one, otherwise the gym/home/review template.
+function effectiveSchedule(idx, kind){
+  const day = ensureDay(idx);
+  if(day.scheduleOverride) return day.scheduleOverride;
+  return state.schedule[kind] || state.schedule.home;
+}
+
+function dateForDay(idx){
+  const start = new Date(state.startDate + "T00:00:00");
+  const d = new Date(start);
+  d.setDate(d.getDate() + (idx-1));
+  return d;
+}
+// Fixed weekly pattern: Mon/Wed/Sat = gym, Sun/Tue/Thu = home, Fri = review.
+// This always wins over the legacy `gymWeekdays` setting (kept around only
+// for migrating old saves) — Friday can never be anything but a review day.
+function dayKind(idx){
+  const wd = dateForDay(idx).getDay(); // 0=Sun ... 6=Sat
+  if(wd===5) return "review";
+  if(wd===1 || wd===3 || wd===6) return "gym";
+  return "home";
+}
+function isGymDay(idx){
+  return dayKind(idx)==="gym";
+}
+function fmtDate(d){
+  return d.toLocaleDateString(undefined,{weekday:"short",month:"short",day:"numeric"});
+}
+
+/* ---------------- 30-DAY PLAN (47 study days, type-aware push-forward) ----------------
+   The original 47-item plan is split (by `type`) into an ordered gym-list,
+   home-list, and review-list. The calendar is walked day by day from
+   state.planStartDate; each day's weekday determines its type (Sat/Mon/Wed
+   = gym, Fri = review, the rest = home — this matches every item's own
+   `type`/`isReview` tag already, so the two never disagree). Each type
+   effectively has a cursor pointing at the next not-yet-assigned item in
+   its list; that cursor is re-derived fresh on every render by walking the
+   calendar and checking state.planPushedDays (no separate cursor is
+   persisted — the pushed-days map is the single source of truth).
+
+   "Push to tomorrow" on a given calendar day simply means: don't advance
+   that type's cursor past this day. The same content is then re-shown the
+   next time a day of that type comes up, while every other type's content
+   continues completely unaffected. Because review days never consume a
+   cursor, they're automatically skipped over by this whole mechanism —
+   they always just show "Weekly Review" no matter what's pushed.
+   "Un-push" un-marks that day, restoring the previous schedule. */
+
+function calendarDayType(date){
+  const wd = date.getDay(); // 0=Sun ... 6=Sat
+  if(wd===5) return "review";           // Friday
+  if(wd===6 || wd===1 || wd===3) return "gym"; // Sat, Mon, Wed
+  return "home";                         // Sun, Tue, Thu
+}
+function planTodayISO(){
+  return new Date().toISOString().slice(0,10);
+}
+function isoOf(d){
+  // local-time ISO date (avoids UTC off-by-one near midnight)
+  return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
+}
+function isoPlusDays(iso, n){
+  const d = new Date(iso + "T00:00:00");
+  d.setDate(d.getDate()+n);
+  return isoOf(d);
+}
+function ensurePlanStartDate(){
+  if(!state.planStartDate){
+    state.planStartDate = "2026-07-01";
+    autosave();
+  }
+  if(!state.planPushedDays){
+    state.planPushedDays = {}; // ISO date -> true, days the user has pushed
+    autosave();
+  }
+}
+
+// Builds the resolved day-by-day schedule by simulating the calendar from
+// planStartDate forward, far enough to place every gym/home item plus all
+// the review days that fall in between. Returns an array of
+// {iso, type, item} — item is the matched studyPlan entry (review items
+// are matched in order too, since review days are never pushed/reordered
+// and always fall in a fixed, deterministic sequence of Fridays).
+function getPlanSchedule(){
+  const gymList = state.studyPlan.filter(d=>d.type==="gym" && !d.isReview);
+  const homeList = state.studyPlan.filter(d=>d.type==="home" && !d.isReview);
+  const reviewList = state.studyPlan.filter(d=>d.isReview);
+  const totalNonReview = gymList.length + homeList.length;
+
+  const schedule = [];
+  let cursors = { gym:0, home:0 };
+  let reviewIdx = 0;
+  let iso = state.planStartDate;
+  let consumed = 0;
+  let guard = 0;
+  while(consumed < totalNonReview && guard < 400){
+    guard++;
+    const date = new Date(iso + "T00:00:00");
+    const type = calendarDayType(date);
+    if(type==="review"){
+      const item = reviewList[reviewIdx] || null;
+      schedule.push({iso, type:"review", item});
+      reviewIdx++;
+    }else{
+      const list = type==="gym" ? gymList : homeList;
+      const idx = cursors[type];
+      if(idx < list.length){
+        const item = list[idx];
+        schedule.push({iso, type, item});
+        // Advance the cursor unless the user pushed this exact calendar day.
+        if(!state.planPushedDays[iso]) cursors[type]++;
+        consumed++;
+      }else{
+        // This type's list is exhausted (can happen briefly while the
+        // other type still has items left); just show nothing further
+        // for this type — loop will end once both lists are consumed.
+        schedule.push({iso, type, item:null});
+      }
+    }
+    iso = isoPlusDays(iso, 1);
+  }
+  return schedule;
+}
+function planFinishDate(){
+  const schedule = getPlanSchedule();
+  const last = schedule[schedule.length-1];
+  return new Date(last.iso + "T00:00:00");
+}
+// Toggle whether a given calendar day's content is "pushed" (held back so
+// the same item reappears at the next same-type day instead of advancing).
+function togglePushDay(iso){
+  if(state.planPushedDays[iso]) delete state.planPushedDays[iso];
+  else state.planPushedDays[iso] = true;
+}
+
+function renderPlan(scrollToToday){
+  ensurePlanStartDate();
+  const schedule = getPlanSchedule();
+  const todayISO = planTodayISO();
+
+  const totalDays = state.studyPlan.length;
+  const completedCount = state.studyPlan.filter(d=>d.dayComplete).length;
+  document.getElementById("planProgressLabel").textContent = `${completedCount} / ${totalDays} days completed`;
+  document.getElementById("planProgressFill").style.width = Math.round((completedCount/totalDays)*100)+"%";
+  document.getElementById("planFinishDate").textContent = "Estimated finish: " + fmtDate(planFinishDate());
+
+  // Milestones are tied to specific content items (by stable id), not to
+  // whichever date they currently land on, since pushes can move them.
+  const ciuMilestoneItem = state.studyPlan.find(d=>d.ciuChapters) ?
+    state.studyPlan.filter(d=>d.ciuChapters).slice(-1)[0] : null;
+  const viuMilestoneItem = state.studyPlan[state.studyPlan.length-1];
+  document.getElementById("planBadgeCiu").classList.toggle("reached", !!(ciuMilestoneItem && ciuMilestoneItem.dayComplete));
+  document.getElementById("planBadgeViu").classList.toggle("reached", !!(viuMilestoneItem && viuMilestoneItem.dayComplete));
+
+  const wrap = document.getElementById("planDaysWrap");
+  wrap.innerHTML = "";
+  let todayCardEl = null;
+
+  // Running per-type counters so "Day N" labels still count up naturally
+  // (1st gym day, 2nd gym day, ... interleaved with home days) even though
+  // the underlying content can be reordered by pushes.
+  let runningDayNum = 0;
+
+  schedule.forEach((slot)=>{
+    runningDayNum++;
+    const dayNum = runningDayNum;
+    const dateObj = new Date(slot.iso + "T00:00:00");
+    const dateISO = slot.iso;
+    const isToday = dateISO === todayISO;
+    const isPast = dateISO < todayISO;
+    const isPushed = !!state.planPushedDays[dateISO];
+    const pday = slot.item; // null for review days
+
+    const card = document.createElement("div");
+    let cls = "plan-day-card";
+    if(isToday) cls += " today";
+    if(slot.type==="review") cls += " review";
+    if(pday){
+      if(pday.dayComplete) cls += " complete";
+      if(isPushed) cls += " pushed";
+      const missed = isPast && !pday.dayComplete && !isPushed;
+      if(missed) cls += " missed";
+    }
+    card.className = cls;
+    card.dataset.date = dateISO;
+
+    const pushedLabel = isPushed ? `<span class="plan-pushed-label utility">PUSHED</span>` : "";
+
+    if(slot.type==="review"){
+      // Review days (Fridays) are never pushable and never receive
+      // make-up content — just a single "Review Complete" checkbox,
+      // backed by this review item's own dayComplete field.
+      const reviewDone = !!(pday && pday.dayComplete);
+      card.classList.toggle("complete", reviewDone);
+      card.innerHTML = `
+        <div class="plan-day-head">
+          <div class="left">
+            <span class="plan-day-num">Day ${dayNum}</span>
+            <span class="plan-day-date utility">${fmtDate(dateObj)}</span>
+            <span class="tag utility review">REVIEW</span>
+          </div>
+        </div>
+        <label class="plan-row utility">
+          <strong>Weekly Review</strong>
+        </label>
+        <div class="plan-day-foot">
+          <label class="plan-row utility" style="padding:0;">
+            <input type="checkbox" class="planReviewChk" ${reviewDone?"checked":""}>
+            <strong>Review Complete</strong>
+          </label>
+        </div>
+      `;
+      const reviewChk = card.querySelector(".planReviewChk");
+      if(pday){
+        reviewChk.addEventListener("change",e=>{
+          pday.dayComplete = e.target.checked;
+          autosave();
+          renderPlan(false);
+        });
+      }else{
+        reviewChk.disabled = true;
+      }
+    }else if(pday){
+      const tagHtml = `<span class="tag utility ${pday.type}">${pday.type==="gym"?"GYM":"HOME"}</span>`;
+      const eveningCls = pday.evening==="BBC" ? "bbc" : "rev";
+      const eveningHtml = `<span class="plan-evening utility ${eveningCls}">${pday.evening}</span>`;
+
+      const ciuRowHtml = pday.ciuChapters
+        ? `<label class="plan-row utility">
+             <input type="checkbox" class="planCiuChk" ${pday.ciuDone?"checked":""}>
+             <span class="lbl-tag">CIU</span> ${escapeHtml(pday.ciuChapters)}
+           </label>`
+        : `<label class="plan-row utility disabled">
+             <input type="checkbox" disabled>
+             <span class="lbl-tag">CIU</span> —
+           </label>`;
+
+      // "Push to tomorrow" is offered for any not-yet-complete day at or
+      // before today (a future day hasn't "arrived" yet). "Un-push"
+      // appears whenever this exact calendar date has been pushed.
+      const canPush = !pday.dayComplete && dateISO <= todayISO;
+      let pushControlsHtml = "";
+      if(canPush) pushControlsHtml += `<button class="btn ghost small utility planPushBtn">Push to tomorrow</button>`;
+      if(isPushed) pushControlsHtml += `<button class="btn ghost small utility planUnpushBtn">Un-push</button>`;
+
+      card.innerHTML = `
+        <div class="plan-day-head">
+          <div class="left">
+            <span class="plan-day-num">Day ${dayNum}</span>
+            <span class="plan-day-date utility">${fmtDate(dateObj)}</span>
+            ${tagHtml}
+            ${pushedLabel}
+          </div>
+          ${eveningHtml}
+        </div>
+        <label class="plan-row utility">
+          <input type="checkbox" class="planViuChk" ${pday.viuDone?"checked":""}>
+          <span class="lbl-tag">VIU</span> ${escapeHtml(pday.viuChapters)}
+        </label>
+        ${ciuRowHtml}
+        <div class="plan-day-foot">
+          <label class="plan-row utility" style="padding:0;">
+            <input type="checkbox" class="planCompleteChk" ${pday.dayComplete?"checked":""}>
+            <strong>Day complete</strong>
+          </label>
+          <div class="row-actions" style="margin:0;">${pushControlsHtml}</div>
+        </div>
+      `;
+
+      card.querySelector(".planViuChk").addEventListener("change",e=>{
+        pday.viuDone = e.target.checked;
+        autosave();
+      });
+      const ciuChk = card.querySelector(".planCiuChk");
+      if(ciuChk){
+        ciuChk.addEventListener("change",e=>{
+          pday.ciuDone = e.target.checked;
+          autosave();
+        });
+      }
+      card.querySelector(".planCompleteChk").addEventListener("change",e=>{
+        pday.dayComplete = e.target.checked;
+        autosave();
+        renderPlan(false);
+      });
+      const pushBtn = card.querySelector(".planPushBtn");
+      if(pushBtn){
+        pushBtn.addEventListener("click",()=>{
+          // Pushing means "I didn't get to this today" — clear any partial
+          // progress so it doesn't look done when it reappears later.
+          pday.viuDone = false;
+          pday.ciuDone = false;
+          togglePushDay(dateISO);
+          autosave();
+          renderPlan(false);
+        });
+      }
+      const unpushBtn = card.querySelector(".planUnpushBtn");
+      if(unpushBtn){
+        unpushBtn.addEventListener("click",()=>{
+          togglePushDay(dateISO);
+          autosave();
+          renderPlan(false);
+        });
+      }
+    }
+
+    wrap.appendChild(card);
+    if(isToday) todayCardEl = card;
+  });
+
+  if(scrollToToday && todayCardEl){
+    setTimeout(()=> todayCardEl.scrollIntoView({behavior:"smooth", block:"center"}), 50);
+  }
+}
+
+/* ---------------- LIFE: shared helpers (goals) ---------------- */
+function monthKey(d){ return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}`; }
+function monthKeyOffset(baseKey, offset){
+  const [y,m] = baseKey.split("-").map(Number);
+  const d = new Date(y, m-1+offset, 1);
+  return monthKey(d);
+}
+function monthLabel(key){
+  const [y,m] = key.split("-").map(Number);
+  return new Date(y,m-1,1).toLocaleDateString(undefined,{month:"long",year:"numeric"});
+}
+// Returns the completion fraction (0-1) of a single goal step, taking its
+// sub-steps into account: if a step has sub-steps, its own completion is the
+// share of sub-steps marked done; otherwise it's just its own checkbox.
+function stepProgressFraction(st){
+  if(st.substeps && st.substeps.length){
+    return st.substeps.filter(ss=>ss.done).length / st.substeps.length;
+  }
+  return st.done ? 1 : 0;
+}
+function goalProgress(g){
+  if(g.mode === "subtasks"){
+    if(!g.subtasks.length) return 0;
+    const total = g.subtasks.reduce((sum,st)=> sum + stepProgressFraction(st), 0);
+    return Math.round(total / g.subtasks.length * 100);
+  }
+  return Math.max(0, Math.min(100, Number(g.manualProgress)||0));
+}
+function allGoalsFlat(includeArchived){
+  const cats = ["oneMonth","shortTerm","longTerm"];
+  let list = [];
+  cats.forEach(c=> state.goals[c].forEach(g=> list.push(Object.assign({cat:c}, g))));
+  return includeArchived ? list : list.filter(g=>!g.archived);
+}
+
+/* ---------------- TABS ---------------- */
+document.querySelectorAll(".tab-btn").forEach(btn=>{
+  btn.addEventListener("click",()=>{
+    document.querySelectorAll(".tab-btn").forEach(b=>b.classList.remove("active"));
+    document.querySelectorAll(".tabpanel").forEach(p=>p.classList.remove("active"));
+    btn.classList.add("active");
+    document.getElementById("tab-"+btn.dataset.tab).classList.add("active");
+    if(btn.dataset.tab==="analytics") renderAnalytics();
+    if(btn.dataset.tab==="weekly") renderWeekly();
+    if(btn.dataset.tab==="all") renderAllDays();
+    if(btn.dataset.tab==="plan") renderPlan(true);
+    if(btn.dataset.tab==="life") renderLife();
+    if(btn.dataset.tab==="settings") renderSettings();
+  });
+});
+
+/* ---------------- TODAY TAB ---------------- */
+function renderDayStrip(){
+  const strip = document.getElementById("dayStrip");
+  strip.innerHTML = "";
+  for(let i=1;i<=state.totalDays;i++){
+    const kind = dayKind(i);
+    const hasData = !!state.days[i];
+    const pill = document.createElement("div");
+    pill.className = "day-pill " + kind + (i===currentDay?" active":"") + (hasData?" hasdata":"");
+    const label = kind==="gym" ? "GYM" : kind==="review" ? "REV" : "HOME";
+    pill.innerHTML = `<span class="num">${i}</span>${label}<span class="dot"></span>`;
+    pill.addEventListener("click",()=>{ currentDay=i; renderToday(); renderDayStrip(); });
+    strip.appendChild(pill);
+  }
+}
+
+function durationStr(sleep,wake){
+  if(!sleep || !wake) return "—";
+  const [sh,sm] = sleep.split(":").map(Number);
+  const [wh,wm] = wake.split(":").map(Number);
+  let start = sh*60+sm, end = wh*60+wm;
+  let diff = end-start;
+  if(diff<=0) diff += 24*60;
+  const h = Math.floor(diff/60), m = diff%60;
+  return `${h}h ${m}m`;
+}
+
+function renderToday(){
+  const idx = currentDay;
+  const day = ensureDay(idx);
+  const kind = dayKind(idx);
+  const date = dateForDay(idx);
+
+  document.getElementById("todayTitle").textContent = `Day ${idx} — ${fmtDate(date)}`;
+  const tag = document.getElementById("todayTag");
+  tag.textContent = kind==="gym" ? "GYM" : kind==="review" ? "REVIEW" : "HOME";
+  tag.className = "tag utility " + kind;
+
+  document.getElementById("sleepTime").value = day.sleepTime || "";
+  document.getElementById("wakeTime").value = day.wakeTime || "";
+  document.getElementById("sleepDur").value = durationStr(day.sleepTime,day.wakeTime);
+  document.getElementById("weightDisplay").textContent = day.weight ? Number(day.weight).toFixed(2)+" kg" : "— kg";
+  document.getElementById("dietNote").value = day.dietNote || "";
+  document.getElementById("priorityNote").value = day.priorityNote || "";
+
+  subjectEditIds.clear();
+  renderScheduleList(idx, kind);
+  renderSubjectsToday(idx);
+  refreshScheduleEditToggle(idx);
+  renderRoutineList(idx);
+  renderBrushTeeth(idx);
+  renderDiet(idx);
+  renderStars(idx);
+}
+
+function refreshScheduleEditToggle(idx){
+  const day = ensureDay(idx);
+  // Always exit edit mode when switching days
+  schedEditMode = false;
+  document.getElementById("editTodaySchedBtn").textContent = "✏️ Edit";
+  document.getElementById("resetTodaySchedBtn").style.display = day.scheduleOverride ? "inline-block" : "none";
+  document.getElementById("addTodayItemWrap").style.display = "none";
+}
+
+let schedEditMode = false;
+
+function renderScheduleList(idx, kind){
+  const list = document.getElementById("schedList");
+  list.innerHTML = "";
+  const day = ensureDay(idx);
+
+  if(schedEditMode){
+    // Ensure override exists (copy from template on first edit)
+    if(!day.scheduleOverride){
+      day.scheduleOverride = (state.schedule[kind] || state.schedule.home)
+        .map(it=>({id:uid(), time:it.time, text:it.text}));
+      autosave();
+    }
+    // Render inline editable rows — no duplication
+    day.scheduleOverride.forEach((item, i)=>{
+      const li = document.createElement("li");
+      li.className = "editrow";
+      li.dataset.id = item.id;
+      li.innerHTML = `
+        <span class="dragHandle">⠿</span>
+        <button type="button" class="time-chip utility schedTimeChip">${escapeHtml(item.time)}</button>
+        <input type="text" class="textIn" value="${escapeHtml(item.text)}">
+        <button class="iconbtn delBtn" title="Delete">✕</button>
+      `;
+      li.querySelector(".schedTimeChip").addEventListener("click",e=>{
+        openClockPicker(item.time, (newTime)=>{
+          item.time = newTime;
+          li.querySelector(".schedTimeChip").textContent = newTime;
+          autosave();
+        }, e.currentTarget);
+      });
+      li.querySelector(".textIn").addEventListener("input",e=>{
+        item.text = e.target.value;
+        autosave();
+      });
+      li.querySelector(".delBtn").addEventListener("click",()=>{
+        day.scheduleOverride.splice(i, 1);
+        renderScheduleList(idx, kind);
+        autosave();
+      });
+      list.appendChild(li);
+    });
+    makeSortable(list, day.scheduleOverride, ()=>{ autosave(); });
+    document.getElementById("addTodayItemWrap").style.display = "block";
+  } else {
+    // Read-only view with checkboxes
+    const items = effectiveSchedule(idx, kind);
+    items.forEach(item=>{
+      const li = document.createElement("li");
+      const checked = !!day.scheduleChecks[item.id];
+      if(checked) li.classList.add("done");
+      li.innerHTML = `
+        <input type="checkbox" ${checked?"checked":""} data-id="${item.id}">
+        <span class="sched-time">${item.time}</span>
+        <span class="sched-text">${escapeHtml(item.text)}</span>
+      `;
+      li.querySelector("input").addEventListener("change",(e)=>{
+        day.scheduleChecks[item.id] = e.target.checked;
+        li.classList.toggle("done", e.target.checked);
+        autosave();
+      });
+      list.appendChild(li);
+    });
+    document.getElementById("addTodayItemWrap").style.display = "none";
+  }
+}
+
+let subjectEditIds = new Set(); // tracks which subject IDs have their edit panel open
+
+function renderSubjectsToday(idx){
+  const wrap = document.getElementById("subjectsWrap");
+  wrap.innerHTML = "";
+  const day = ensureDay(idx);
+
+  // ── Template subjects ──────────────────────────────────────────────────────
+  state.subjects.forEach(subj=>{
+    if(!day.subjects[subj.id]) day.subjects[subj.id] = {};
+    const block = document.createElement("div");
+    const isOpen = openSubjectIds.has(subj.id);
+    const isEditing = subjectEditIds.has(subj.id);
+    block.className = "subject-block" + (isOpen||isEditing?" open":"");
+
+    let totalMin = 0;
+    subj.subtasks.forEach(st=>{
+      const rec = day.subjects[subj.id][st.id];
+      if(rec) totalMin += (rec.h||0)*60 + (rec.m||0);
+    });
+
+    block.innerHTML = `
+      <div class="subject-header" style="cursor:pointer;">
+        <h3 class="subj-title-display">${escapeHtml(subj.name)}</h3>
+        <div style="display:flex;align-items:center;gap:8px;">
+          <span class="sub-meta">${minToHM(totalMin)} <span class="chev">▸</span></span>
+          <button type="button" class="iconbtn editSubjBtn" title="Edit subject" style="flex-shrink:0;">✏️</button>
+        </div>
+      </div>
+      <div class="subject-body"></div>
+    `;
+
+    // Header click toggles collapse (but not when clicking edit btn)
+    block.querySelector(".subject-header").addEventListener("click", e=>{
+      if(e.target.closest(".editSubjBtn")) return;
+      if(isEditing) return; // keep open while editing
+      if(openSubjectIds.has(subj.id)) openSubjectIds.delete(subj.id);
+      else openSubjectIds.add(subj.id);
+      block.classList.toggle("open");
+    });
+
+    const body = block.querySelector(".subject-body");
+
+    // ── Edit toggle ──────────────────────────────────────────────────────────
+    block.querySelector(".editSubjBtn").addEventListener("click", e=>{
+      e.stopPropagation();
+      if(subjectEditIds.has(subj.id)){
+        subjectEditIds.delete(subj.id);
+      } else {
+        subjectEditIds.add(subj.id);
+        openSubjectIds.add(subj.id);
+      }
+      renderSubjectsToday(idx);
+    });
+
+    if(isEditing){
+      // ── Edit panel ─────────────────────────────────────────────────────────
+      const editPanel = document.createElement("div");
+      editPanel.style.cssText = "padding:8px 0 4px;border-bottom:1px solid var(--line);margin-bottom:8px;";
+
+      // Rename field
+      const nameRow = document.createElement("div");
+      nameRow.style.cssText = "display:flex;align-items:center;gap:8px;margin-bottom:10px;";
+      nameRow.innerHTML = `<label class="f utility" style="margin:0;min-width:44px;">Name</label><input type="text" class="subjNameIn" value="${escapeHtml(subj.name)}" style="flex:1;">`;
+      nameRow.querySelector(".subjNameIn").addEventListener("input", e=>{
+        subj.name = e.target.value;
+        autosave();
+        // update the displayed title without full re-render
+        block.querySelector(".subj-title-display").textContent = subj.name;
+      });
+      editPanel.appendChild(nameRow);
+
+      // Subtask list (sortable)
+      const stLabel = document.createElement("div");
+      stLabel.className = "f utility";
+      stLabel.textContent = "Sub-tasks";
+      editPanel.appendChild(stLabel);
+
+      const stList = document.createElement("ul");
+      stList.className = "sched-list utility";
+      stList.style.marginBottom = "6px";
+
+      function renderStEditList(){
+        stList.innerHTML = "";
+        subj.subtasks.forEach((st, ti)=>{
+          const li = document.createElement("li");
+          li.className = "editrow";
+          li.dataset.id = st.id;
+          li.innerHTML = `
+            <span class="dragHandle">⠿</span>
+            <input type="text" class="stNameIn" value="${escapeHtml(st.name)}" style="flex:1;">
+            <button class="iconbtn delStBtn" title="Delete">✕</button>
+          `;
+          li.querySelector(".stNameIn").addEventListener("input", e=>{
+            st.name = e.target.value;
+            autosave();
+          });
+          li.querySelector(".delStBtn").addEventListener("click", ()=>{
+            if(!confirm(`Remove sub-task "${st.name}"? This removes it from all days.`)) return;
+            subj.subtasks.splice(ti, 1);
+            renderStEditList();
+            autosave();
+          });
+          stList.appendChild(li);
+        });
+        makeSortable(stList, subj.subtasks, ()=>{ autosave(); });
+      }
+      renderStEditList();
+      editPanel.appendChild(stList);
+
+      const addStBtn = document.createElement("button");
+      addStBtn.className = "btn ghost small utility";
+      addStBtn.textContent = "+ Add sub-task";
+      addStBtn.addEventListener("click", ()=>{
+        subj.subtasks.push({id:uid(), name:"New sub-task"});
+        renderStEditList();
+        autosave();
+      });
+      editPanel.appendChild(addStBtn);
+
+      body.appendChild(editPanel);
+      block.classList.add("open");
+    }
+
+    // ── Normal checkbox rows ─────────────────────────────────────────────────
+    subj.subtasks.forEach(st=>{
+      if(!day.subjects[subj.id][st.id]) day.subjects[subj.id][st.id] = {done:false,h:0,m:0};
+      const rec = day.subjects[subj.id][st.id];
+      const row = document.createElement("div");
+      row.className = "subtask-row" + (rec.done?" checked":"");
+      row.innerHTML = `
+        <input type="checkbox" ${rec.done?"checked":""} class="cb">
+        <span class="name">${escapeHtml(st.name)}</span>
+        <button type="button" class="time-chip utility">⏱ ${minToHM((rec.h||0)*60+(rec.m||0))}</button>
+      `;
+      row.querySelector(".cb").addEventListener("change", e=>{
+        rec.done = e.target.checked;
+        row.classList.toggle("checked", e.target.checked);
+        autosave();
+      });
+      row.querySelector(".time-chip").addEventListener("click", e=>{
+        openTimePicker(rec.h||0, rec.m||0, (h,m)=>{
+          rec.h = h; rec.m = m;
+          row.querySelector(".time-chip").textContent = "⏱ " + minToHM(h*60+m);
+          updateSubjectMeta(block, subj, day);
+          autosave();
+        }, e.currentTarget);
+      });
+      body.appendChild(row);
+    });
+
+    wrap.appendChild(block);
+  });
+
+  // ── Today-only (extra) subjects ────────────────────────────────────────────
+  day.extraSubjects.forEach((ex, exi)=>{
+    const block = document.createElement("div");
+    const isOpen = openSubjectIds.has(ex.id);
+    const isEditing = subjectEditIds.has(ex.id);
+    block.className = "subject-block adhoc" + (isOpen||isEditing?" open":"");
+
+    block.innerHTML = `
+      <div class="subject-header" style="cursor:pointer;">
+        <h3 class="subj-title-display">${escapeHtml(ex.name)} <span class="tag home adhoc-tag">Today only</span></h3>
+        <div style="display:flex;align-items:center;gap:8px;">
+          <span class="sub-meta">${minToHM((ex.h||0)*60+(ex.m||0))} <span class="chev">▸</span></span>
+          <button type="button" class="iconbtn editSubjBtn" title="Edit subject" style="flex-shrink:0;">✏️</button>
+          <button class="iconbtn delExtraSubjBtn" title="Remove today-only subject" style="flex-shrink:0;">✕</button>
+        </div>
+      </div>
+      <div class="subject-body"></div>
+    `;
+
+    block.querySelector(".subject-header").addEventListener("click", e=>{
+      if(e.target.closest(".editSubjBtn") || e.target.closest(".delExtraSubjBtn")) return;
+      if(isEditing) return;
+      if(openSubjectIds.has(ex.id)) openSubjectIds.delete(ex.id);
+      else openSubjectIds.add(ex.id);
+      block.classList.toggle("open");
+    });
+
+    block.querySelector(".delExtraSubjBtn").addEventListener("click", ()=>{
+      day.extraSubjects.splice(exi, 1);
+      subjectEditIds.delete(ex.id);
+      renderSubjectsToday(idx);
+      autosave();
+    });
+
+    block.querySelector(".editSubjBtn").addEventListener("click", e=>{
+      e.stopPropagation();
+      if(subjectEditIds.has(ex.id)){
+        subjectEditIds.delete(ex.id);
+      } else {
+        subjectEditIds.add(ex.id);
+        openSubjectIds.add(ex.id);
+      }
+      renderSubjectsToday(idx);
+    });
+
+    const body = block.querySelector(".subject-body");
+
+    if(isEditing){
+      const editPanel = document.createElement("div");
+      editPanel.style.cssText = "padding:8px 0 4px;border-bottom:1px solid var(--line);margin-bottom:8px;";
+
+      // Rename
+      const nameRow = document.createElement("div");
+      nameRow.style.cssText = "display:flex;align-items:center;gap:8px;margin-bottom:10px;";
+      nameRow.innerHTML = `<label class="f utility" style="margin:0;min-width:44px;">Name</label><input type="text" class="exNameIn" value="${escapeHtml(ex.name)}" style="flex:1;">`;
+      nameRow.querySelector(".exNameIn").addEventListener("input", e=>{
+        ex.name = e.target.value;
+        autosave();
+        block.querySelector(".subj-title-display").childNodes[0].textContent = ex.name + " ";
+      });
+      editPanel.appendChild(nameRow);
+
+      // Subtask list (extra subjects store subtasks in ex.subtasks array)
+      if(!ex.subtasks) ex.subtasks = [];
+
+      const stLabel = document.createElement("div");
+      stLabel.className = "f utility";
+      stLabel.textContent = "Sub-tasks";
+      editPanel.appendChild(stLabel);
+
+      const stList = document.createElement("ul");
+      stList.className = "sched-list utility";
+      stList.style.marginBottom = "6px";
+
+      function renderExStList(){
+        stList.innerHTML = "";
+        ex.subtasks.forEach((st, ti)=>{
+          const li = document.createElement("li");
+          li.className = "editrow";
+          li.dataset.id = st.id;
+          li.innerHTML = `
+            <span class="dragHandle">⠿</span>
+            <input type="text" class="stNameIn" value="${escapeHtml(st.name)}" style="flex:1;">
+            <button class="iconbtn delStBtn" title="Delete">✕</button>
+          `;
+          li.querySelector(".stNameIn").addEventListener("input", e=>{
+            st.name = e.target.value;
+            autosave();
+          });
+          li.querySelector(".delStBtn").addEventListener("click", ()=>{
+            ex.subtasks.splice(ti, 1);
+            renderExStList();
+            autosave();
+          });
+          stList.appendChild(li);
+        });
+        makeSortable(stList, ex.subtasks, ()=>{ autosave(); });
+      }
+      renderExStList();
+      editPanel.appendChild(stList);
+
+      const addStBtn = document.createElement("button");
+      addStBtn.className = "btn ghost small utility";
+      addStBtn.textContent = "+ Add sub-task";
+      addStBtn.addEventListener("click", ()=>{
+        ex.subtasks.push({id:uid(), name:"New sub-task"});
+        renderExStList();
+        autosave();
+      });
+      editPanel.appendChild(addStBtn);
+
+      body.appendChild(editPanel);
+      block.classList.add("open");
+    }
+
+    // ── Normal row for extra subject ─────────────────────────────────────────
+    // If it has subtasks, show them; otherwise show the legacy single-row
+    if(ex.subtasks && ex.subtasks.length > 0){
+      if(!ex.subtaskData) ex.subtaskData = {};
+      ex.subtasks.forEach(st=>{
+        if(!ex.subtaskData[st.id]) ex.subtaskData[st.id] = {done:false, h:0, m:0};
+        const rec = ex.subtaskData[st.id];
+        const row = document.createElement("div");
+        row.className = "subtask-row" + (rec.done?" checked":"");
+        row.innerHTML = `
+          <input type="checkbox" ${rec.done?"checked":""} class="cb">
+          <span class="name">${escapeHtml(st.name)}</span>
+          <button type="button" class="time-chip utility">⏱ ${minToHM((rec.h||0)*60+(rec.m||0))}</button>
+        `;
+        row.querySelector(".cb").addEventListener("change", e=>{
+          rec.done = e.target.checked;
+          row.classList.toggle("checked", e.target.checked);
+          autosave();
+        });
+        row.querySelector(".time-chip").addEventListener("click", e=>{
+          openTimePicker(rec.h||0, rec.m||0, (h,m)=>{
+            rec.h = h; rec.m = m;
+            row.querySelector(".time-chip").textContent = "⏱ " + minToHM(h*60+m);
+            autosave();
+          }, e.currentTarget);
+        });
+        body.appendChild(row);
+      });
+    } else {
+      // Legacy single-row (no subtasks yet)
+      const row = document.createElement("div");
+      row.className = "subtask-row" + (ex.done?" checked":"");
+      const metaEl = block.querySelector(".sub-meta");
+      row.innerHTML = `
+        <input type="checkbox" ${ex.done?"checked":""} class="cb">
+        <span class="name">${escapeHtml(ex.name)}</span>
+        <button type="button" class="time-chip utility">⏱ ${minToHM((ex.h||0)*60+(ex.m||0))}</button>
+      `;
+      row.querySelector(".cb").addEventListener("change", e=>{
+        ex.done = e.target.checked;
+        row.classList.toggle("checked", e.target.checked);
+        autosave();
+      });
+      row.querySelector(".time-chip").addEventListener("click", e=>{
+        openTimePicker(ex.h||0, ex.m||0, (h,m)=>{
+          ex.h = h; ex.m = m;
+          row.querySelector(".time-chip").textContent = "⏱ " + minToHM(h*60+m);
+          metaEl.innerHTML = `${minToHM(h*60+m)} <span class="chev">▸</span>`;
+          autosave();
+        }, e.currentTarget);
+      });
+      body.appendChild(row);
+    }
+
+    wrap.appendChild(block);
+  });
+}
+function updateSubjectMeta(block, subj, day){
+  let totalMin = 0;
+  subj.subtasks.forEach(st=>{
+    const rec = day.subjects[subj.id][st.id];
+    if(rec) totalMin += (rec.h||0)*60 + (rec.m||0);
+  });
+  block.querySelector(".sub-meta").innerHTML = `${minToHM(totalMin)} <span class="chev">▸</span>`;
+}
+
+document.getElementById("addTodaySubjectBtn").addEventListener("click",()=>{
+  const wrap = document.getElementById("addTodaySubjectWrap");
+  const open = wrap.style.display !== "none";
+  wrap.style.display = open ? "none" : "block";
+  if(!open) document.getElementById("todaySubjectNameIn").focus();
+});
+document.getElementById("todaySubjectCancelBtn").addEventListener("click",()=>{
+  document.getElementById("todaySubjectNameIn").value = "";
+  document.getElementById("addTodaySubjectWrap").style.display = "none";
+});
+document.getElementById("todaySubjectAddBtn").addEventListener("click",()=>{
+  const input = document.getElementById("todaySubjectNameIn");
+  const name = input.value.trim();
+  if(!name) return;
+  const day = ensureDay(currentDay);
+  const id = uid();
+  day.extraSubjects.push({id,name,done:false,h:0,m:0});
+  openSubjectIds.add(id);
+  input.value = "";
+  document.getElementById("addTodaySubjectWrap").style.display = "none";
+  renderSubjectsToday(currentDay);
+  autosave();
+});
+document.getElementById("todaySubjectNameIn").addEventListener("keydown",e=>{
+  if(e.key==="Enter"){ e.preventDefault(); document.getElementById("todaySubjectAddBtn").click(); }
+});
+
+/* ---- Morning Routine checklist (editable list, per-day checkboxes) ---- */
+function renderRoutineList(idx){
+  const day = ensureDay(idx);
+  const list = document.getElementById("routineList");
+  list.innerHTML = "";
+  state.routineItems.forEach(item=>{
+    const checked = !!day.routine[item.id];
+    const li = document.createElement("li");
+    if(checked) li.classList.add("done");
+    li.innerHTML = `
+      <input type="checkbox" ${checked?"checked":""} data-id="${item.id}">
+      <span class="sched-text">${escapeHtml(item.name)}</span>
+    `;
+    li.querySelector("input").addEventListener("change",e=>{
+      day.routine[item.id] = e.target.checked;
+      li.classList.toggle("done", e.target.checked);
+      autosave();
+    });
+    list.appendChild(li);
+  });
+}
+function renderRoutineEditList(){
+  const list = document.getElementById("routineEditList");
+  list.innerHTML = "";
+  state.routineItems.forEach((item,i)=>{
+    const li = document.createElement("li");
+    li.className = "editrow";
+    li.dataset.id = item.id;
+    li.innerHTML = `
+      <span class="dragHandle">⠿</span>
+      <input type="text" class="nameIn" value="${escapeHtml(item.name)}">
+      <button class="iconbtn delBtn" title="Delete">✕</button>
+    `;
+    li.querySelector(".nameIn").addEventListener("input",e=>{
+      item.name = e.target.value;
+      autosave();
+      renderRoutineList(currentDay);
+    });
+    li.querySelector(".delBtn").addEventListener("click",()=>{
+      if(!confirm(`Remove "${item.name}" from the routine list? This removes it from all days.`)) return;
+      state.routineItems.splice(i,1);
+      renderRoutineEditList();
+      renderRoutineList(currentDay);
+      autosave();
+    });
+    list.appendChild(li);
+  });
+  makeSortable(list, state.routineItems, ()=>{ autosave(); renderRoutineList(currentDay); });
+}
+document.getElementById("editRoutineBtn").addEventListener("click",()=>{
+  const wrap = document.getElementById("routineEditWrap");
+  const open = wrap.style.display !== "none";
+  if(open){
+    wrap.style.display = "none";
+    document.getElementById("editRoutineBtn").textContent = "✏️ Edit list";
+  } else {
+    wrap.style.display = "block";
+    document.getElementById("editRoutineBtn").textContent = "✕ Close editor";
+    renderRoutineEditList();
+  }
+});
+document.getElementById("addRoutineItem").addEventListener("click",()=>{
+  state.routineItems.push({id:uid(), name:"New item"});
+  renderRoutineEditList();
+  renderRoutineList(currentDay);
+  autosave();
+});
+
+/* ---- Brush Teeth (once/twice/third-time radio, per day) ---- */
+function renderBrushTeeth(idx){
+  const day = ensureDay(idx);
+  document.getElementById("brushOnce").checked = day.brushTeeth === "once";
+  document.getElementById("brushTwice").checked = day.brushTeeth === "twice";
+  document.getElementById("brushThrice").checked = day.brushTeeth === "thrice";
+}
+function onBrushTeethChange(e){
+  if(e.target.name !== "brushTeeth") return;
+  ensureDay(currentDay).brushTeeth = e.target.value;
+  autosave();
+}
+document.getElementById("brushOptions").addEventListener("change", onBrushTeethChange);
+document.querySelector(".brush-options-row2").addEventListener("change", onBrushTeethChange);
+
+/* ---- Diet Tracker (Breakfast/Lunch/Dinner checkboxes, per day) ---- */
+function renderDiet(idx){
+  const day = ensureDay(idx);
+  document.getElementById("dietBreakfast").checked = !!day.diet.breakfast;
+  document.getElementById("dietLunch").checked = !!day.diet.lunch;
+  document.getElementById("dietDinner").checked = !!day.diet.dinner;
+}
+function wireDietCheckbox(elId, key){
+  document.getElementById(elId).addEventListener("change",e=>{
+    ensureDay(currentDay).diet[key] = e.target.checked;
+    autosave();
+  });
+}
+wireDietCheckbox("dietBreakfast","breakfast");
+wireDietCheckbox("dietLunch","lunch");
+wireDietCheckbox("dietDinner","dinner");
+
+/* ---- Daily Star Rating (tap to fill, 1-5, per day) ---- */
+function renderStars(idx){
+  const day = ensureDay(idx);
+  const stars = document.querySelectorAll("#starRow .star");
+  stars.forEach(s=>{
+    const val = parseInt(s.dataset.val);
+    s.textContent = val <= day.starRating ? "★" : "☆";
+    s.classList.toggle("filled", val <= day.starRating);
+  });
+}
+document.getElementById("starRow").addEventListener("click",e=>{
+  const star = e.target.closest(".star");
+  if(!star) return;
+  const val = parseInt(star.dataset.val);
+  const day = ensureDay(currentDay);
+  // Tapping the currently-set top star clears the rating back to 0.
+  day.starRating = (day.starRating === val) ? 0 : val;
+  renderStars(currentDay);
+  autosave();
+});
+
+/* ---- Per-day schedule override handled inline in renderScheduleList ---- */
+
+document.getElementById("editTodaySchedBtn").addEventListener("click",()=>{
+  const kind = dayKind(currentDay);
+  schedEditMode = !schedEditMode;
+  document.getElementById("editTodaySchedBtn").textContent = schedEditMode ? "✕ Done editing" : "✏️ Edit";
+  const day = ensureDay(currentDay);
+  document.getElementById("resetTodaySchedBtn").style.display = (schedEditMode || day.scheduleOverride) ? "inline-block" : "none";
+  renderScheduleList(currentDay, kind);
+});
+document.getElementById("addTodayItem").addEventListener("click",()=>{
+  const day = ensureDay(currentDay);
+  const kind = dayKind(currentDay);
+  if(!day.scheduleOverride){
+    day.scheduleOverride = (state.schedule[kind] || state.schedule.home)
+      .map(it=>({id:uid(), time:it.time, text:it.text}));
+  }
+  day.scheduleOverride.push({id:uid(), time:"12:00 PM", text:"New item"});
+  renderScheduleList(currentDay, kind);
+  autosave();
+});
+document.getElementById("resetTodaySchedBtn").addEventListener("click",()=>{
+  if(!confirm("Reset today's schedule back to the gym/home/review template? Your edits just for this day will be removed.")) return;
+  const day = ensureDay(currentDay);
+  day.scheduleOverride = null;
+  schedEditMode = false;
+  document.getElementById("editTodaySchedBtn").textContent = "✏️ Edit";
+  document.getElementById("resetTodaySchedBtn").style.display = "none";
+  document.getElementById("addTodayItemWrap").style.display = "none";
+  renderScheduleList(currentDay, dayKind(currentDay));
+  autosave();
+});
+function minToHM(min){
+  const h = Math.floor(min/60), m = min%60;
+  return `${h}h ${m}m`;
+}
+function escapeHtml(s){
+  const d = document.createElement("div"); d.textContent = s||""; return d.innerHTML;
+}
+
+/* ---------------- DRAG-AND-DROP REORDER (touch + mouse) ----------------
+   Works on any <ul>/<ol> whose <li> children each have a data-id matching
+   an id field in `arrRef`, and a child element with class "dragHandle"
+   used as the grab point. Reorders the DOM live as you drag, then on
+   release reorders `arrRef` to match the new DOM order and calls
+   afterReorder() (typically autosave + re-render dependents).
+   Safe to call on every render — listener is attached only once per
+   list element; the array/callback references are refreshed each call. */
+function makeSortable(listEl, arrRef, afterReorder){
+  listEl._sortArr = arrRef;
+  listEl._sortCb = afterReorder;
+  if(listEl.dataset.sortInit) return;
+  listEl.dataset.sortInit = "1";
+
+  let dragEl = null;
+
+  listEl.addEventListener("pointerdown", e=>{
+    const handle = e.target.closest(".dragHandle");
+    if(!handle) return;
+    const li = handle.closest("li");
+    if(!li) return;
+    dragEl = li;
+    dragEl.classList.add("dragging");
+    if(typeof pendingSnapshot !== "undefined" && !restoringHistory) pendingSnapshot = snapshot();
+    e.preventDefault();
+    document.addEventListener("pointermove", onMove);
+    document.addEventListener("pointerup", onUp, {once:true});
+  });
+
+  function onMove(e){
+    if(!dragEl) return;
+    const siblings = Array.from(listEl.children).filter(li=>li!==dragEl);
+    let target = null;
+    for(const sib of siblings){
+      const box = sib.getBoundingClientRect();
+      if(e.clientY < box.top + box.height/2){ target = sib; break; }
+    }
+    if(target) listEl.insertBefore(dragEl, target);
+    else listEl.appendChild(dragEl);
+  }
+  function onUp(){
+    document.removeEventListener("pointermove", onMove);
+    if(!dragEl) return;
+    dragEl.classList.remove("dragging");
+    const order = Array.from(listEl.children).map(li=>li.dataset.id);
+    const arr = listEl._sortArr;
+    arr.sort((a,b)=> order.indexOf(a.id) - order.indexOf(b.id));
+    dragEl = null;
+    listEl._sortCb && listEl._sortCb();
+    if(typeof commitPendingSnapshot === "function") setTimeout(commitPendingSnapshot, 0);
+  }
+}
+
+document.getElementById("sleepTime").addEventListener("change",e=>{
+  ensureDay(currentDay).sleepTime = e.target.value;
+  document.getElementById("sleepDur").value = durationStr(ensureDay(currentDay).sleepTime, ensureDay(currentDay).wakeTime);
+  autosave();
+});
+document.getElementById("wakeTime").addEventListener("change",e=>{
+  ensureDay(currentDay).wakeTime = e.target.value;
+  document.getElementById("sleepDur").value = durationStr(ensureDay(currentDay).sleepTime, ensureDay(currentDay).wakeTime);
+  autosave();
+});
+function openWeightPickerForToday(anchorEl){
+  const current = ensureDay(currentDay).weight;
+  openWeightPicker(current, (newWeight)=>{
+    document.getElementById("weightDisplay").textContent = newWeight+" kg";
+    ensureDay(currentDay).weight = newWeight;
+    autosave();
+  }, anchorEl);
+}
+document.getElementById("weightPickerBtn").addEventListener("click",e=>{ openWeightPickerForToday(e.currentTarget); });
+document.getElementById("weightLabel").addEventListener("click",e=>{ openWeightPickerForToday(document.getElementById("weightPickerBtn")); });
+document.getElementById("dietNote").addEventListener("input",e=>{
+  ensureDay(currentDay).dietNote = e.target.value;
+  autosave();
+});
+document.getElementById("priorityNote").addEventListener("input",e=>{
+  ensureDay(currentDay).priorityNote = e.target.value;
+  autosave();
+});
+
+document.getElementById("addDaysBtn").addEventListener("click",()=>{
+  state.totalDays += 30;
+  renderDayStrip();
+  autosave();
+});
+
+/* ---- Restart challenge: wipe logged days, keep subjects/schedule/gym settings ---- */
+function openRestartPanel(){
+  const panel = document.getElementById("restartPanel");
+  const input = document.getElementById("restartDateInput");
+  // default the picker to today, falling back to the current start date
+  input.value = new Date().toISOString().slice(0,10) || state.startDate;
+  panel.style.display = "block";
+  panel.scrollIntoView({block:"nearest"});
+}
+function closeRestartPanel(){
+  document.getElementById("restartPanel").style.display = "none";
+}
+function doRestart(newStartDate){
+  state.days = {};
+  state.totalDays = 30;
+  state.startDate = newStartDate || state.startDate;
+  currentDay = 1;
+  currentWeek = 1;
+  openSubjectIds = new Set();
+  closeRestartPanel();
+  autosave();
+  renderDayStrip();
+  renderToday();
+}
+document.getElementById("restartBtn").addEventListener("click",openRestartPanel);
+document.getElementById("restartCancelBtn").addEventListener("click",closeRestartPanel);
+document.getElementById("restartConfirmBtn").addEventListener("click",()=>{
+  const newDate = document.getElementById("restartDateInput").value;
+  if(!newDate){ alert("Pick a start date first."); return; }
+  if(!confirm("This permanently erases all logged days (sleep, weight, study time, schedule ticks, and any per-day schedule edits) and restarts the challenge from Day 1 on "+newDate+". Your subjects, gym days, and schedule templates stay as they are. This cannot be undone — continue?")) return;
+  doRestart(newDate);
+});
+// Settings-tab shortcut jumps to the Today tab's restart panel, since the
+// date picker and confirmation live there.
+document.getElementById("restartBtn2").addEventListener("click",()=>{
+  document.querySelector('.tab-btn[data-tab="today"]').click();
+  openRestartPanel();
+});
+
+document.getElementById("wipeBtn").addEventListener("click",()=>{
+  if(!confirm("This permanently erases ALL tracked data and resets subjects/schedule to default. This cannot be undone. Continue?")) return;
+  state = defaultState();
+  currentDay = 1;
+  saveState();
+  renderAll();
+});
+
+/* ---------------- ANALYTICS ---------------- */
+let charts = {};
+function destroyChart(key){ if(charts[key]){ charts[key].destroy(); delete charts[key]; } }
+
+// Extended palette — first 6 for template subjects, more for extras
+// Collect all extra subjects that appear across all logged days,
+// deduplicated by name (case-insensitive). Returns array of
+// {id, name, color} — id is the id of the first occurrence found.
+function getAllExtraSubjects(){
+  const seen = new Map(); // lowercase name -> {id, name}
+  Object.values(state.days).forEach(day=>{
+    (day.extraSubjects||[]).forEach(ex=>{
+      const key = ex.name.toLowerCase().trim();
+      if(!seen.has(key)) seen.set(key, {id: ex.id, name: ex.name});
+    });
+  });
+  const extras = Array.from(seen.values());
+  // assign colors starting after the template palette slots
+  return extras.map((ex, i)=>({
+    ...ex,
+    color: PALETTE[(state.subjects.length + i) % PALETTE.length]
+  }));
+}
+
+// Get minutes for a specific extra subject (matched by name) on a given day
+function getExtraMinutesForDay(day, exName){
+  if(!day) return 0;
+  let m = 0;
+  (day.extraSubjects||[]).forEach(ex=>{
+    if(ex.name.toLowerCase().trim() !== exName.toLowerCase().trim()) return;
+    // If it has subtasks with individual time tracking
+    if(ex.subtasks && ex.subtasks.length && ex.subtaskData){
+      ex.subtasks.forEach(st=>{
+        const rec = ex.subtaskData[st.id];
+        if(rec) m += (rec.h||0)*60+(rec.m||0);
+      });
+    } else {
+      m += (ex.h||0)*60+(ex.m||0);
+    }
+  });
+  return m;
+}
+
+function getSubjectTotalsAcrossDays(){
+  const totals = {};
+  state.subjects.forEach(s=> totals[s.id]=0);
+  Object.values(state.days).forEach(day=>{
+    state.subjects.forEach(s=>{
+      const subj = day.subjects[s.id];
+      if(!subj) return;
+      s.subtasks.forEach(st=>{
+        const rec = subj[st.id];
+        if(rec) totals[s.id] += (rec.h||0)*60+(rec.m||0);
+      });
+    });
+  });
+  return totals;
+}
+
+function getDayTotalMinutes(idx){
+  const day = state.days[idx];
+  if(!day) return 0;
+  let total = 0;
+  state.subjects.forEach(s=>{
+    const subj = day.subjects[s.id];
+    if(!subj) return;
+    s.subtasks.forEach(st=>{
+      const rec = subj[st.id];
+      if(rec) total += (rec.h||0)*60+(rec.m||0);
+    });
+  });
+  (day.extraSubjects||[]).forEach(ex=>{
+    if(ex.subtasks && ex.subtasks.length && ex.subtaskData){
+      ex.subtasks.forEach(st=>{
+        const rec = ex.subtaskData[st.id];
+        if(rec) total += (rec.h||0)*60+(rec.m||0);
+      });
+    } else {
+      total += (ex.h||0)*60+(ex.m||0);
+    }
+  });
+  return total;
+}
+
+function renderAnalytics(){
+  const trackedDays = Object.keys(state.days).filter(k=>getDayTotalMinutes(k)>0 || state.days[k].sleepTime || state.days[k].weight);
+  const totals = getSubjectTotalsAcrossDays();
+  const extras = getAllExtraSubjects();
+
+  // Extra subject totals across all days
+  const extraTotals = {};
+  extras.forEach(ex=>{
+    extraTotals[ex.id] = 0;
+    Object.values(state.days).forEach(day=>{
+      extraTotals[ex.id] += getExtraMinutesForDay(day, ex.name);
+    });
+  });
+
+  const grandTotal = Object.values(totals).reduce((a,b)=>a+b,0)
+    + Object.values(extraTotals).reduce((a,b)=>a+b,0);
+
+  const weights = Object.entries(state.days).filter(([k,v])=>v.weight).map(([k,v])=>parseFloat(v.weight));
+  const latestW = weights.length? weights[weights.length-1] : null;
+  const lowestW = weights.length? Math.min(...weights) : null;
+
+  document.getElementById("statCards").innerHTML = `
+    <div class="stat"><div class="num">${trackedDays.length}</div><div class="lbl">Days Tracked</div></div>
+    <div class="stat"><div class="num">${minToHM(grandTotal)}</div><div class="lbl">Total Study Time</div></div>
+    <div class="stat"><div class="num">${latestW!==null?latestW+" kg":"—"}</div><div class="lbl">Latest Weight</div></div>
+    <div class="stat"><div class="num">${lowestW!==null?lowestW+" kg":"—"}</div><div class="lbl">Lowest Weight</div></div>
+  `;
+
+  // All subjects for charts = template + extras
+  const allSubjLabels = [...state.subjects.map(s=>s.name), ...extras.map(e=>e.name)];
+  const allSubjColors = [
+    ...state.subjects.map(s=> s.color || PALETTE[0]),
+    ...extras.map(e=>e.color)
+  ];
+  const allSubjTotals = [
+    ...state.subjects.map(s=>totals[s.id]/60),
+    ...extras.map(e=>extraTotals[e.id]/60)
+  ];
+
+  // Pie chart
+  destroyChart("pie");
+  charts.pie = new Chart(document.getElementById("pieChart"),{
+    type:"pie",
+    data:{
+      labels: allSubjLabels,
+      datasets:[{ data: allSubjTotals, backgroundColor: allSubjColors }]
+    },
+    options:{plugins:{legend:{position:"bottom",labels:{font:{family:"Helvetica Neue"}}}}}
+  });
+
+  const dayIndices = [];
+  for(let i=1;i<=state.totalDays;i++){ if(state.days[i]) dayIndices.push(i); }
+
+  // Bar chart daily totals
+  destroyChart("bar");
+  charts.bar = new Chart(document.getElementById("barChart"),{
+    type:"bar",
+    data:{
+      labels: dayIndices.map(i=>"Day "+i),
+      datasets:[{label:"Hours studied", data: dayIndices.map(i=>getDayTotalMinutes(i)/60), backgroundColor:"#3c6e52"}]
+    },
+    options:{plugins:{legend:{display:false}},scales:{y:{title:{display:true,text:"hours"}}}}
+  });
+
+  // Stacked chart — template subjects + extra subjects each as their own band
+  const stackedDatasets = [
+    ...state.subjects.map((s,i)=>({
+      label: s.name,
+      backgroundColor: s.color || PALETTE[i % PALETTE.length],
+      data: dayIndices.map(di=>{
+        const day = state.days[di];
+        if(!day) return 0;
+        const subj = day.subjects[s.id];
+        if(!subj) return 0;
+        let m=0;
+        s.subtasks.forEach(st=>{ const rec=subj[st.id]; if(rec) m += (rec.h||0)*60+(rec.m||0); });
+        return m/60;
+      })
+    })),
+    ...extras.map(ex=>({
+      label: ex.name,
+      backgroundColor: ex.color,
+      data: dayIndices.map(di=>{
+        const day = state.days[di];
+        return getExtraMinutesForDay(day, ex.name)/60;
+      })
+    }))
+  ];
+
+  destroyChart("stacked");
+  charts.stacked = new Chart(document.getElementById("stackedChart"),{
+    type:"bar",
+    data:{
+      labels: dayIndices.map(i=>"Day "+i),
+      datasets: stackedDatasets
+    },
+    options:{plugins:{legend:{position:"bottom"}},scales:{x:{stacked:true},y:{stacked:true,title:{display:true,text:"hours"}}}}
+  });
+
+  // Sleep
+  destroyChart("sleep");
+  charts.sleep = new Chart(document.getElementById("sleepChart"),{
+    type:"line",
+    data:{
+      labels: dayIndices.map(i=>"Day "+i),
+      datasets:[{label:"Sleep (hours)", data: dayIndices.map(i=>{
+        const d = state.days[i];
+        if(!d.sleepTime||!d.wakeTime) return null;
+        const str = durationStr(d.sleepTime,d.wakeTime);
+        const [h,m] = str.replace("h","").replace("m","").split(" ").map(Number);
+        return +(h + m/60).toFixed(2);
+      }), borderColor:"#5b7a9c", backgroundColor:"rgba(91,122,156,.15)", tension:.3, fill:true, spanGaps:true}]
+    },
+    options:{plugins:{legend:{display:false}}}
+  });
+
+  // Weight
+  destroyChart("weight");
+  charts.weight = new Chart(document.getElementById("weightChart"),{
+    type:"line",
+    data:{
+      labels: dayIndices.map(i=>"Day "+i),
+      datasets:[{label:"Weight (kg)", data: dayIndices.map(i=> state.days[i].weight ? parseFloat(state.days[i].weight) : null),
+        borderColor:"#bb5b3d", backgroundColor:"rgba(187,91,61,.15)", tension:.3, fill:true, spanGaps:true}]
+    },
+    options:{plugins:{legend:{display:false}}}
+  });
+}
+
+/* ---------------- WEEKLY ---------------- */
+function renderWeekly(){
+  const startDay = (currentWeek-1)*7+1;
+  const endDay = Math.min(startDay+6, state.totalDays);
+  document.getElementById("weekLabel").textContent = `Week ${currentWeek} (Day ${startDay}–${endDay})`;
+
+  // Collect which extra subjects appear in this week's days
+  const extras = getAllExtraSubjects();
+  const weekExtras = extras.filter(ex=>{
+    for(let i=startDay;i<=endDay;i++){
+      const day = state.days[i];
+      if(day && getExtraMinutesForDay(day, ex.name)>0) return true;
+    }
+    return true; // always show if they exist anywhere (keeps table consistent)
+  });
+
+  let html = "<thead><tr><th>Day</th><th>Date</th>";
+  state.subjects.forEach(s=> html += `<th>${escapeHtml(s.name)}</th>`);
+  weekExtras.forEach(ex=> html += `<th style="color:${ex.color};">${escapeHtml(ex.name)} <span style="font-size:.65rem;opacity:.7;">today-only</span></th>`);
+  html += "<th>Total</th><th>Sleep</th><th>Weight</th><th>Rating</th></tr></thead><tbody>";
+
+  let weekTotal = 0;
+  const subjWeekTotals = {};
+  state.subjects.forEach(s=>subjWeekTotals[s.id]=0);
+  const extraWeekTotals = {};
+  weekExtras.forEach(ex=>extraWeekTotals[ex.id]=0);
+
+  for(let i=startDay;i<=endDay;i++){
+    const day = state.days[i];
+    const date = dateForDay(i);
+    html += `<tr><td>${i}</td><td>${fmtDate(date)}</td>`;
+    let dayTotal = 0;
+    state.subjects.forEach(s=>{
+      let m = 0;
+      if(day && day.subjects[s.id]){
+        s.subtasks.forEach(st=>{
+          const rec = day.subjects[s.id][st.id];
+          if(rec) m += (rec.h||0)*60+(rec.m||0);
+        });
+      }
+      dayTotal += m;
+      subjWeekTotals[s.id] += m;
+      html += `<td>${m?minToHM(m):"—"}</td>`;
+    });
+    weekExtras.forEach(ex=>{
+      const m = getExtraMinutesForDay(day, ex.name);
+      dayTotal += m;
+      extraWeekTotals[ex.id] += m;
+      html += `<td style="color:${ex.color};">${m?minToHM(m):"—"}</td>`;
+    });
+    weekTotal += dayTotal;
+    html += `<td><strong>${dayTotal?minToHM(dayTotal):"—"}</strong></td>`;
+    html += `<td>${day && day.sleepTime && day.wakeTime ? durationStr(day.sleepTime,day.wakeTime):"—"}</td>`;
+    html += `<td>${day && day.weight ? day.weight+" kg":"—"}</td>`;
+    html += `<td>${day && day.starRating ? "⭐".repeat(day.starRating)+"☆".repeat(5-day.starRating) : "—"}</td>`;
+    html += "</tr>";
+  }
+  html += `<tr class="total"><td colspan="2">Week total</td>`;
+  state.subjects.forEach(s=> html += `<td>${minToHM(subjWeekTotals[s.id])}</td>`);
+  weekExtras.forEach(ex=> html += `<td style="color:${ex.color};">${minToHM(extraWeekTotals[ex.id])}</td>`);
+  html += `<td>${minToHM(weekTotal)}</td><td></td><td></td><td></td></tr>`;
+  html += "</tbody>";
+
+  document.getElementById("weekTable").innerHTML = html;
+}
+document.getElementById("weekPrev").addEventListener("click",()=>{
+  if(currentWeek>1){ currentWeek--; renderWeekly(); }
+});
+document.getElementById("weekNext").addEventListener("click",()=>{
+  const maxWeek = Math.ceil(state.totalDays/7);
+  if(currentWeek<maxWeek){ currentWeek++; renderWeekly(); }
+});
+
+/* ---------------- ALL DAYS ---------------- */
+function renderAllDays(){
+  const grid = document.getElementById("allDaysGrid");
+  grid.innerHTML = "";
+  for(let i=1;i<=state.totalDays;i++){
+    const kind = dayKind(i);
+    const label = kind==="gym" ? "GYM" : kind==="review" ? "REVIEW" : "HOME";
+    const date = dateForDay(i);
+    const total = getDayTotalMinutes(i);
+    const card = document.createElement("div");
+    card.className = "allday-card";
+    card.innerHTML = `<div class="d">Day ${i}</div><div class="meta">${fmtDate(date)}</div><div class="meta">${label}</div><div class="meta">${total?minToHM(total):"no data"}</div>`;
+    card.addEventListener("click",()=>{
+      currentDay = i;
+      document.querySelector('.tab-btn[data-tab="today"]').click();
+      renderDayStrip(); renderToday();
+    });
+    grid.appendChild(card);
+  }
+}
+
+/* ==================================================================
+   LIFE TAB — Shopping / Goals / Monthly Review
+   ================================================================== */
+let reviewMonthKey = monthKey(new Date());
+let archivedGoalsOpen = false;
+
+function renderLife(){
+  renderShopping();
+  renderGoals();
+  if(document.getElementById("monthlyReviewPanel").style.display !== "none") renderMonthlyReview();
+}
+
+/* ---- collapsible section headers ---- */
+function wireCollapse(headerId, bodyId, chevId, onOpen){
+  document.getElementById(headerId).addEventListener("click",()=>{
+    const body = document.getElementById(bodyId);
+    const open = body.style.display !== "none";
+    body.style.display = open ? "none" : "block";
+    document.getElementById(chevId).textContent = open ? "▸" : "▾";
+    if(!open && onOpen) onOpen();
+  });
+}
+wireCollapse("shoppingHeader","shoppingBody","shoppingChev");
+wireCollapse("goalsHeader","goalsBody","goalsChev");
+
+document.getElementById("toggleReviewBtn").addEventListener("click",()=>{
+  const panel = document.getElementById("monthlyReviewPanel");
+  const open = panel.style.display !== "none";
+  panel.style.display = open ? "none" : "block";
+  document.getElementById("toggleReviewBtn").textContent = open ? "View summary" : "Hide summary";
+  if(!open) renderMonthlyReview();
+});
+
+/* ---------------- SHOPPING ---------------- */
+// Remembers an everyday item's name in a persistent "memory" bank that
+// survives deletion from the active list, so it can be found again later
+// via search and added back with one tap.
+function rememberEverydayName(name){
+  name = (name||"").trim();
+  if(!name) return;
+  if(!state.shopping.everydayMemory) state.shopping.everydayMemory = [];
+  const lower = name.toLowerCase();
+  if(!state.shopping.everydayMemory.some(m=>m.name.toLowerCase()===lower)){
+    state.shopping.everydayMemory.push({id:uid(), name});
+  }
+}
+function renderShoppingSection(listKey, listElId, searchVal){
+  const list = document.getElementById(listElId);
+  list.innerHTML = "";
+  const items = state.shopping[listKey];
+  const filtered = items.filter(it => !searchVal || it.name.toLowerCase().includes(searchVal.toLowerCase()));
+  filtered.forEach(item=>{
+    const li = document.createElement("li");
+    li.className = "shop-item" + (item.purchased ? " purchased" : "");
+    li.dataset.id = item.id;
+    li.innerHTML = `
+      <span class="dragHandle">⠿</span>
+      <input type="checkbox" class="purchasedCb" ${item.purchased?"checked":""} title="Purchased">
+      <input type="text" class="shop-name" value="${escapeHtml(item.name)}" placeholder="Item name">
+      <input type="number" class="shop-price" value="${item.price||0}" placeholder="Price (T)">
+      <select class="shop-priority pri-${item.priority}">
+        <option value="low" ${item.priority==="low"?"selected":""}>Low</option>
+        <option value="medium" ${item.priority==="medium"?"selected":""}>Medium</option>
+        <option value="high" ${item.priority==="high"?"selected":""}>High</option>
+      </select>
+      <button class="iconbtn delShopBtn" title="Delete">✕</button>
+    `;
+    li.querySelector(".purchasedCb").addEventListener("change",e=>{
+      item.purchased = e.target.checked;
+      li.classList.toggle("purchased", e.target.checked);
+      autosave();
+    });
+    li.querySelector(".shop-name").addEventListener("input",e=>{
+      item.name=e.target.value;
+      if(listKey==="everyday") rememberEverydayName(item.name);
+      autosave();
+    });
+    li.querySelector(".shop-price").addEventListener("input",e=>{ item.price=parseFloat(e.target.value)||0; autosave(); });
+    const priSel = li.querySelector(".shop-priority");
+    priSel.addEventListener("change",e=>{
+      item.priority = e.target.value;
+      priSel.className = "shop-priority pri-"+item.priority;
+      autosave();
+    });
+    li.querySelector(".delShopBtn").addEventListener("click",()=>{
+      if(!confirm(`Delete "${item.name}"?`)) return;
+      if(listKey==="everyday") rememberEverydayName(item.name);
+      const idx = items.findIndex(i=>i.id===item.id);
+      items.splice(idx,1);
+      renderShoppingSection(listKey, listElId, searchVal);
+      autosave();
+    });
+    list.appendChild(li);
+  });
+
+  // For the everyday list, a search also surfaces remembered items that
+  // were deleted from the active list before, so they can be added back.
+  if(listKey === "everyday" && searchVal){
+    const activeNamesLower = new Set(items.map(it=>it.name.toLowerCase()));
+    const memMatches = (state.shopping.everydayMemory||[]).filter(m=>
+      m.name.toLowerCase().includes(searchVal.toLowerCase()) && !activeNamesLower.has(m.name.toLowerCase())
+    );
+    memMatches.forEach(m=>{
+      const li = document.createElement("li");
+      li.className = "shop-item shop-memory-item";
+      li.innerHTML = `
+        <span class="note" style="flex:1;">${escapeHtml(m.name)} <span class="note" style="font-style:italic;">— previously added</span></span>
+        <button class="btn ghost small utility addFromMemoryBtn">+ Add to list</button>
+      `;
+      li.querySelector(".addFromMemoryBtn").addEventListener("click",()=>{
+        items.push({id:uid(), name:m.name, price:0, priority:"medium", purchased:false});
+        document.getElementById("everydaySearch").value = "";
+        renderShoppingSection("everyday","everydayList","");
+        autosave();
+      });
+      list.appendChild(li);
+    });
+  }
+
+  if(!searchVal) makeSortable(list, items, ()=>{ autosave(); });
+}
+function renderShopping(){
+  renderShoppingSection("everyday","everydayList", document.getElementById("everydaySearch").value);
+  renderShoppingSection("luxury","luxuryList", "");
+}
+document.getElementById("everydaySearch").addEventListener("input",e=> renderShoppingSection("everyday","everydayList", e.target.value));
+document.getElementById("addEverydayBtn").addEventListener("click",()=>{
+  state.shopping.everyday.push({id:uid(),name:"New item",price:0,priority:"medium",purchased:false});
+  renderShoppingSection("everyday","everydayList","");
+  document.getElementById("everydaySearch").value="";
+  autosave();
+});
+document.getElementById("addLuxuryBtn").addEventListener("click",()=>{
+  state.shopping.luxury.push({id:uid(),name:"New item",price:0,priority:"medium",purchased:false});
+  renderShoppingSection("luxury","luxuryList","");
+  autosave();
+});
+
+/* ---------------- GOALS ---------------- */
+function renderGoalsCategory(catKey, archived){
+  const wrap = document.getElementById(archived ? "archivedGoalsWrap" : "goalsWrap-"+catKey);
+  if(!archived) wrap.innerHTML = "";
+  const goals = state.goals[catKey].filter(g => !!g.archived === !!archived);
+  goals.forEach(g=>{
+    const card = document.createElement("div");
+    card.className = "goal-card";
+    const pct = goalProgress(g);
+    const color = g.color || "#3c6e52";
+    card.innerHTML = `
+      <div class="goal-title-row">
+        <span class="dragHandle">⠿</span>
+        <input type="color" class="goalColorIn" value="${color}" title="Goal color">
+        <input type="text" class="goalTitleIn utility" value="${escapeHtml(g.title)}" placeholder="Goal title">
+        <button class="iconbtn archGoalBtn" title="${archived?'Unarchive':'Archive'}">${archived?'↺':'🗄'}</button>
+        <button class="iconbtn delGoalBtn" title="Delete">✕</button>
+      </div>
+      <textarea class="goalDescIn utility" rows="2" placeholder="Description">${escapeHtml(g.description||"")}</textarea>
+      <label class="f utility" style="margin-top:8px;">🏆 Prize for reaching this goal</label>
+      <input type="text" class="goalPrizeIn utility" value="${escapeHtml(g.prize||"")}" placeholder="e.g. new running shoes, a weekend trip">
+      <div class="goal-meta-row" style="margin-top:8px;">
+        <div><label class="f utility">Target date</label><input type="date" class="goalDateIn" value="${g.targetDate||""}"></div>
+      </div>
+      <div class="mode-toggle utility">
+        <label><input type="radio" name="mode-${g.id}" value="manual" ${g.mode==="manual"?"checked":""}> Manual %</label>
+        <label><input type="radio" name="mode-${g.id}" value="subtasks" ${g.mode==="subtasks"?"checked":""}> Steps checklist</label>
+      </div>
+      <div class="manualWrap" style="display:${g.mode==="manual"?"block":"none"};">
+        <input type="number" class="goalManualIn" min="0" max="100" value="${g.manualProgress||0}" style="max-width:90px;display:inline-block;"> <span class="note">% complete</span>
+      </div>
+      <div class="subtaskWrap" style="display:${g.mode==="subtasks"?"block":"none"};">
+        <ul class="sched-list utility goalSubList"></ul>
+        <button class="btn ghost small utility addGoalSubBtn">+ Add step</button>
+      </div>
+      <div class="goal-bar-track"><div class="goal-bar-fill" style="width:${pct}%;background:${color};"></div></div>
+      <div class="note">${pct}% complete</div>
+      <label class="f utility" style="margin-top:8px;">Notes</label>
+      <textarea class="goalNotesIn utility" rows="2" placeholder="Notes">${escapeHtml(g.notes||"")}</textarea>
+    `;
+    card.dataset.id = g.id;
+
+    card.querySelector(".goalColorIn").addEventListener("input",e=>{
+      g.color = e.target.value;
+      card.querySelector(".goal-bar-fill").style.background = g.color;
+      autosave();
+    });
+    card.querySelector(".goalTitleIn").addEventListener("input",e=>{ g.title=e.target.value; autosave(); });
+    card.querySelector(".goalDescIn").addEventListener("input",e=>{ g.description=e.target.value; autosave(); });
+    card.querySelector(".goalPrizeIn").addEventListener("input",e=>{ g.prize=e.target.value; autosave(); });
+    card.querySelector(".goalDateIn").addEventListener("change",e=>{ g.targetDate=e.target.value; autosave(); });
+    card.querySelector(".goalNotesIn").addEventListener("input",e=>{ g.notes=e.target.value; autosave(); });
+    card.querySelector(".goalManualIn").addEventListener("input",e=>{
+      g.manualProgress = Math.max(0,Math.min(100,parseFloat(e.target.value)||0));
+      refreshGoalPctText(card, g);
+      autosave();
+    });
+    card.querySelectorAll(`input[name="mode-${g.id}"]`).forEach(radio=>{
+      radio.addEventListener("change",e=>{
+        g.mode = e.target.value;
+        card.querySelector(".manualWrap").style.display = g.mode==="manual" ? "block":"none";
+        card.querySelector(".subtaskWrap").style.display = g.mode==="subtasks" ? "block":"none";
+        refreshGoalPctText(card, g);
+        autosave();
+      });
+    });
+    card.querySelector(".archGoalBtn").addEventListener("click",()=>{
+      g.archived = !g.archived;
+      renderGoals();
+      autosave();
+    });
+    card.querySelector(".delGoalBtn").addEventListener("click",()=>{
+      if(!confirm(`Delete goal "${g.title}"? This cannot be undone via the goal list (use global undo if needed).`)) return;
+      const arr = state.goals[catKey];
+      const idx = arr.findIndex(x=>x.id===g.id);
+      arr.splice(idx,1);
+      renderGoals();
+      autosave();
+    });
+
+    const subList = card.querySelector(".goalSubList");
+    // Renders the top-level "steps" checklist for this goal. Each step can
+    // optionally be broken down further into sub-steps; when it has any,
+    // the step's own completion (and its slice of the goal's progress bar)
+    // is driven automatically by how many of its sub-steps are done.
+    function renderSteps(){
+      subList.innerHTML = "";
+      g.subtasks.forEach((st,i)=>{
+        const hasSubsteps = st.substeps && st.substeps.length>0;
+        const stepDone = hasSubsteps ? st.substeps.every(ss=>ss.done) : !!st.done;
+        const li = document.createElement("li");
+        li.className = "goalStepLi";
+        li.dataset.id = st.id;
+        li.innerHTML = `
+          <div class="stepHeaderRow">
+            <span class="dragHandle">⠿</span>
+            <input type="checkbox" class="subDoneCb" ${stepDone?"checked":""} ${hasSubsteps?"disabled title=\"Completed automatically once all its sub-steps are done\"":""}>
+            <input type="text" class="subNameIn" style="flex:1;" value="${escapeHtml(st.name)}">
+            <button class="iconbtn delSubBtn" title="Delete step">✕</button>
+          </div>
+          <div class="stepDetailRow">
+            <input type="text" class="stepPrizeIn utility" value="${escapeHtml(st.prize||"")}" placeholder="🏆 Prize for finishing this step (optional — clear to remove)">
+            <ul class="sched-list utility stepSubstepList"></ul>
+            <button class="btn ghost small utility addSubstepBtn">+ Add sub-step</button>
+          </div>
+        `;
+        li.querySelector(".subDoneCb").addEventListener("change",e=>{
+          if(hasSubsteps) return;
+          st.done = e.target.checked;
+          refreshGoalPctText(card, g);
+          autosave();
+        });
+        li.querySelector(".subNameIn").addEventListener("input",e=>{ st.name=e.target.value; autosave(); });
+        li.querySelector(".stepPrizeIn").addEventListener("input",e=>{ st.prize=e.target.value; autosave(); });
+        li.querySelector(".delSubBtn").addEventListener("click",()=>{
+          g.subtasks.splice(i,1);
+          renderSteps();
+          refreshGoalPctText(card, g);
+          autosave();
+        });
+
+        const substepList = li.querySelector(".stepSubstepList");
+        function renderSubsteps(){
+          substepList.innerHTML = "";
+          if(!st.substeps) st.substeps = [];
+          st.substeps.forEach((ss,si)=>{
+            const ssLi = document.createElement("li");
+            ssLi.className = "editrow";
+            ssLi.dataset.id = ss.id;
+            ssLi.innerHTML = `
+              <span class="dragHandle">⠿</span>
+              <input type="checkbox" class="substepDoneCb" ${ss.done?"checked":""}>
+              <input type="text" class="substepNameIn" value="${escapeHtml(ss.name)}">
+              <button class="iconbtn delSubstepBtn" title="Delete sub-step">✕</button>
+            `;
+            ssLi.querySelector(".substepDoneCb").addEventListener("change",e=>{
+              ss.done = e.target.checked;
+              renderSteps();
+              refreshGoalPctText(card, g);
+              autosave();
+            });
+            ssLi.querySelector(".substepNameIn").addEventListener("input",e=>{ ss.name=e.target.value; autosave(); });
+            ssLi.querySelector(".delSubstepBtn").addEventListener("click",()=>{
+              st.substeps.splice(si,1);
+              renderSteps();
+              refreshGoalPctText(card, g);
+              autosave();
+            });
+            substepList.appendChild(ssLi);
+          });
+          makeSortable(substepList, st.substeps, ()=>{ refreshGoalPctText(card, g); autosave(); });
+        }
+        renderSubsteps();
+        li.querySelector(".addSubstepBtn").addEventListener("click",()=>{
+          if(!st.substeps) st.substeps = [];
+          st.substeps.push({id:uid(), name:"New sub-step", done:false});
+          renderSteps();
+          refreshGoalPctText(card, g);
+          autosave();
+        });
+
+        subList.appendChild(li);
+      });
+      makeSortable(subList, g.subtasks, ()=>{ autosave(); });
+    }
+    renderSteps();
+    card.querySelector(".addGoalSubBtn").addEventListener("click",()=>{
+      g.subtasks.push({id:uid(),name:"New step",done:false,prize:"",substeps:[]});
+      renderSteps();
+      refreshGoalPctText(card, g);
+      autosave();
+    });
+
+    wrap.appendChild(card);
+  });
+  if(!archived){
+    const listEl = document.getElementById("goalsWrap-"+catKey);
+    makeSortable(listEl, state.goals[catKey], ()=>{ autosave(); });
+  }
+}
+function refreshGoalPctText(card, g){
+  const pct = goalProgress(g);
+  card.querySelector(".goal-bar-fill").style.width = pct+"%";
+  const noteEls = card.querySelectorAll(".note");
+  // the "% complete" note is the one right after the bar track
+  noteEls.forEach(n=>{ if(n.textContent.endsWith("complete")) n.textContent = pct+"% complete"; });
+}
+function renderGoals(){
+  ["oneMonth","shortTerm","longTerm"].forEach(cat=> renderGoalsCategory(cat,false));
+  if(archivedGoalsOpen){
+    document.getElementById("archivedGoalsWrap").innerHTML = "";
+    ["oneMonth","shortTerm","longTerm"].forEach(cat=> renderGoalsCategory(cat,true));
+  }
+}
+function addGoal(cat, title){
+  const colorIdx = allGoalsFlat(true).length;
+  state.goals[cat].push({id:uid(),title:title||"New goal",description:"",prize:"",targetDate:"",mode:"manual",manualProgress:0,subtasks:[],notes:"",archived:false,color:GOAL_COLORS[colorIdx % GOAL_COLORS.length]});
+  renderGoals();
+  autosave();
+}
+function openGoalPicker(cat){
+  const panel = document.getElementById("goalPicker-"+cat);
+  panel.innerHTML = `
+    <div class="customRow utility">
+      <input type="text" class="customGoalIn" placeholder="What's your goal?">
+      <button class="btn primary small utility customGoalAddBtn">Add</button>
+      <button class="btn ghost small utility customGoalCancelBtn">Cancel</button>
+    </div>
+  `;
+  panel.style.display = "block";
+  const input = panel.querySelector(".customGoalIn");
+  input.focus();
+  panel.querySelector(".customGoalAddBtn").addEventListener("click",()=>{
+    const val = input.value.trim();
+    addGoal(cat, val || "New goal");
+    panel.style.display = "none";
+  });
+  input.addEventListener("keydown",e=>{
+    if(e.key==="Enter"){ e.preventDefault(); panel.querySelector(".customGoalAddBtn").click(); }
+  });
+  panel.querySelector(".customGoalCancelBtn").addEventListener("click",()=>{
+    panel.style.display = "none";
+  });
+}
+document.querySelectorAll(".addGoalBtn").forEach(btn=>{
+  btn.addEventListener("click",()=>{
+    const cat = btn.dataset.cat;
+    const panel = document.getElementById("goalPicker-"+cat);
+    const open = panel.style.display !== "none";
+    if(open){ panel.style.display = "none"; }
+    else openGoalPicker(cat);
+  });
+});
+document.getElementById("toggleArchivedGoals").addEventListener("click",()=>{
+  archivedGoalsOpen = !archivedGoalsOpen;
+  const wrap = document.getElementById("archivedGoalsWrap");
+  wrap.style.display = archivedGoalsOpen ? "block" : "none";
+  document.getElementById("toggleArchivedGoals").textContent = archivedGoalsOpen ? "Hide archived goals" : "Show archived goals";
+  renderGoals();
+});
+
+/* ---------------- MONTHLY REVIEW ---------------- */
+function renderMonthlyReview(){
+  document.getElementById("reviewMonthLabel").textContent = monthLabel(reviewMonthKey);
+
+  // gather challenge-day star ratings whose calendar date falls in reviewMonthKey
+  let starSum=0, starCount=0;
+  for(let i=1;i<=state.totalDays;i++){
+    const date = dateForDay(i);
+    if(monthKey(date) !== reviewMonthKey) continue;
+    const day = state.days[i];
+    if(!day) continue;
+    if(day.starRating){ starSum += day.starRating; starCount++; }
+  }
+  const avgStars = starCount ? (starSum/starCount).toFixed(1) : "—";
+
+  const active = allGoalsFlat(false);
+  const avgGoalPct = active.length ? Math.round(active.reduce((s,g)=>s+goalProgress(g),0)/active.length) : 0;
+  const completedGoals = active.filter(g=>goalProgress(g)>=100).length;
+
+  const cards = [
+    {num:avgStars, lbl:"Avg. daily rating"},
+    {num:active.length, lbl:"Active goals"},
+    {num:avgGoalPct+"%", lbl:"Avg. goal progress"},
+    {num:completedGoals, lbl:"Goals completed"},
+  ];
+  document.getElementById("reviewStatCards").innerHTML = cards.map(c=>`<div class="stat"><div class="num">${c.num}</div><div class="lbl">${c.lbl}</div></div>`).join("");
+
+  const goalsWrap = document.getElementById("reviewGoalsWrap");
+  goalsWrap.innerHTML = active.length ? active.map(g=>{
+    const pct = goalProgress(g);
+    const color = g.color || "#3c6e52";
+    const prizeLine = g.prize ? `<div class="note" style="margin-top:2px;">🏆 ${escapeHtml(g.prize)}</div>` : "";
+    return `<div style="margin-bottom:10px;"><div style="font-size:.88rem;"><span style="display:inline-block;width:10px;height:10px;border-radius:50%;background:${color};margin-right:6px;"></span>${escapeHtml(g.title)} <span class="note">(${pct}%)</span></div>
+      <div class="goal-bar-track"><div class="goal-bar-fill" style="width:${pct}%;background:${color};"></div></div>${prizeLine}</div>`;
+  }).join("") : `<p class="empty">No active goals yet — add some in the Goals section above.</p>`;
+}
+document.getElementById("reviewPrev").addEventListener("click",()=>{ reviewMonthKey = monthKeyOffset(reviewMonthKey,-1); renderMonthlyReview(); });
+document.getElementById("reviewNext").addEventListener("click",()=>{ reviewMonthKey = monthKeyOffset(reviewMonthKey,1); renderMonthlyReview(); });
+
+/* ---------------- SETTINGS ---------------- */
+function renderSettings(){
+  document.getElementById("startDateInput").value = state.startDate;
+
+  renderScheduleEditor("schedEditGym","gym");
+  renderScheduleEditor("schedEditHome","home");
+  renderScheduleEditor("schedEditReview","review");
+  renderSubjectsEditor();
+}
+
+document.getElementById("startDateInput").addEventListener("change",e=>{
+  state.startDate = e.target.value;
+  autosave();
+  renderDayStrip();
+});
+
+function renderScheduleEditor(elId, key){
+  const list = document.getElementById(elId);
+  list.innerHTML = "";
+  state.schedule[key].forEach((item,i)=>{
+    const li = document.createElement("li");
+    li.className = "editrow";
+    li.dataset.id = item.id;
+    li.innerHTML = `
+      <span class="dragHandle">⠿</span>
+      <button type="button" class="time-chip utility schedTimeChip">${escapeHtml(item.time)}</button>
+      <input type="text" class="textIn" value="${escapeHtml(item.text)}">
+      <button class="iconbtn delBtn" title="Delete">✕</button>
+    `;
+    li.querySelector(".schedTimeChip").addEventListener("click",e=>{
+      openClockPicker(item.time, (newTime)=>{
+        item.time = newTime;
+        li.querySelector(".schedTimeChip").textContent = newTime;
+        autosave();
+      }, e.currentTarget);
+    });
+    li.querySelector(".textIn").addEventListener("input",e=>{ item.text=e.target.value; autosave(); });
+    li.querySelector(".delBtn").addEventListener("click",()=>{
+      state.schedule[key].splice(i,1);
+      renderScheduleEditor(elId,key);
+      autosave();
+    });
+    list.appendChild(li);
+  });
+  makeSortable(list, state.schedule[key], ()=>{
+    autosave();
+    renderScheduleList(currentDay, dayKind(currentDay));
+  });
+}
+document.getElementById("addGymItem").addEventListener("click",()=>{
+  state.schedule.gym.push({id:uid(),time:"12:00 PM",text:"New item"});
+  renderScheduleEditor("schedEditGym","gym"); autosave();
+});
+document.getElementById("addHomeItem").addEventListener("click",()=>{
+  state.schedule.home.push({id:uid(),time:"12:00 PM",text:"New item"});
+  renderScheduleEditor("schedEditHome","home"); autosave();
+});
+document.getElementById("addReviewItem").addEventListener("click",()=>{
+  state.schedule.review.push({id:uid(),time:"12:00 PM",text:"New item"});
+  renderScheduleEditor("schedEditReview","review"); autosave();
+});
+
+function renderSubjectsEditor(){
+  const wrap = document.getElementById("subjectsEditWrap");
+  wrap.innerHTML = "";
+  state.subjects.forEach((subj,si)=>{
+    if(!subj.color) subj.color = PALETTE[si % PALETTE.length];
+    const block = document.createElement("div");
+    block.className = "subject-block open";
+    block.style.marginBottom = "14px";
+    block.innerHTML = `
+      <div class="subject-header" style="cursor:default;">
+        <input type="color" class="subjColorIn" value="${subj.color}" title="Subject color" style="width:32px;height:32px;border:none;border-radius:6px;padding:0;cursor:pointer;flex-shrink:0;">
+        <input type="text" class="subjNameIn utility" value="${escapeHtml(subj.name)}" style="font-weight:600;border:none;background:none;font-size:.95rem;flex:1;min-width:0;">
+        <button class="iconbtn delSubjBtn" title="Delete subject">✕</button>
+      </div>
+      <div class="subject-body" style="display:block;">
+        <ul class="sched-list utility subtaskEditList"></ul>
+        <button class="btn ghost small utility addSubtaskBtn">+ Add sub-task</button>
+      </div>
+    `;
+    block.querySelector(".subjColorIn").addEventListener("input",e=>{
+      subj.color = e.target.value;
+      autosave();
+      renderAnalytics();
+    });
+    block.querySelector(".subjNameIn").addEventListener("input",e=>{ subj.name=e.target.value; autosave(); });
+    block.querySelector(".delSubjBtn").addEventListener("click",()=>{
+      if(!confirm(`Delete subject "${subj.name}"? This removes it from all days.`)) return;
+      state.subjects.splice(si,1);
+      renderSubjectsEditor();
+      autosave();
+    });
+    const stList = block.querySelector(".subtaskEditList");
+    subj.subtasks.forEach((st,ti)=>{
+      const li = document.createElement("li");
+      li.className = "editrow";
+      li.dataset.id = st.id;
+      li.innerHTML = `<span class="dragHandle">⠿</span><input type="text" class="stNameIn" value="${escapeHtml(st.name)}"><button class="iconbtn delStBtn">✕</button>`;
+      li.querySelector(".stNameIn").addEventListener("input",e=>{ st.name=e.target.value; autosave(); });
+      li.querySelector(".delStBtn").addEventListener("click",()=>{
+        subj.subtasks.splice(ti,1);
+        renderSubjectsEditor();
+        autosave();
+      });
+      stList.appendChild(li);
+    });
+    makeSortable(stList, subj.subtasks, ()=>{ autosave(); renderSubjectsToday(currentDay); });
+    block.querySelector(".addSubtaskBtn").addEventListener("click",()=>{
+      subj.subtasks.push({id:uid(),name:"New sub-task"});
+      renderSubjectsEditor();
+      autosave();
+    });
+    wrap.appendChild(block);
+  });
+}
+document.getElementById("addSubjectBtn").addEventListener("click",()=>{
+  state.subjects.push({id:uid(),name:"New subject",color:PALETTE[state.subjects.length % PALETTE.length],subtasks:[{id:uid(),name:"New sub-task"}]});
+  renderSubjectsEditor();
+  autosave();
+});
+
+/* ---------------- INIT ---------------- */
+function renderAll(){
+  renderDayStrip();
+  renderToday();
+  ensurePlanStartDate();
+}
+renderAll();
+
+/* ---------------- DISABLE SPELLCHECK EVERYWHERE ---------------- */
+// Turns off the browser's red squiggly spellcheck underline on every text
+// input and textarea, including ones rendered dynamically (goals, schedule
+// items, shopping list, etc). A MutationObserver re-applies this to any
+// element added later so newly rendered fields are covered too.
+function disableSpellcheckEverywhere(){
+  document.querySelectorAll('input[type="text"], textarea').forEach(el=>{
+    if(el.getAttribute("spellcheck") !== "false"){
+      el.setAttribute("spellcheck","false");
+      el.setAttribute("autocorrect","off");
+      el.setAttribute("autocapitalize","off");
+    }
+  });
+}
+disableSpellcheckEverywhere();
+const _spellcheckObserver = new MutationObserver(disableSpellcheckEverywhere);
+_spellcheckObserver.observe(document.body, {childList:true, subtree:true});
+</script>
+</body>
+</html>
